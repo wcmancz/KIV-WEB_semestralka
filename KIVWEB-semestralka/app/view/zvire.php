@@ -12,7 +12,7 @@ $cz = fn(?string $d): string => $d ? date('j. n. Y H:i', strtotime($d)) : '';
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title><?= htmlspecialchars($zvire['jmeno_zvirete']) ?> – Zoo</title>
+    <title><?= htmlspecialchars($zvire['jmeno_zvirete']) ?> - Zoo</title>
     <link rel="stylesheet" href="assets/vendor/bootstrap/css/bootstrap.min.css">
     <link rel="stylesheet" href="assets/vendor/fontawesome/css/all.min.css">
     <link rel="stylesheet" href="assets/css/style.css">

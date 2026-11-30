@@ -74,4 +74,53 @@ abstract class BaseController{
     protected function vyzadatAdmina(): void {
         $this->vyzadatRoli(['admin', 'superadmin']);
     }
+
+    protected function razeniZAdresy(array $povolene): array {
+        $razeni = is_string($_GET['razeni'] ?? null) ? $_GET['razeni'] : '';
+        $smer = ($_GET['smer'] ?? '') === 'desc' ? 'desc' : 'asc';
+        return [isset($povolene[$razeni]) ? $razeni : '', $smer];
+    }
+
+    protected function hlavickyRazeni(array $sloupce, string $razeni, string $smer, callable $adresa): array {
+        $hlavicky = [];
+        foreach ($sloupce as $klic => $text) {
+            $razenoTed = $razeni === $klic;
+            $dalsiSmer = ($razenoTed && $smer === 'asc') ? 'desc' : 'asc';
+            $hlavicky[$klic] = [
+                'text'    => $text,
+                'url'     => $adresa(1, $klic, $dalsiSmer),
+                'ikona'   => $razenoTed ? ($smer === 'asc' ? 'fa-sort-up' : 'fa-sort-down') : 'fa-sort',
+                'aria'    => $razenoTed ? ($smer === 'asc' ? 'ascending' : 'descending') : 'none',
+                'aktivni' => $razenoTed,
+            ];
+        }
+        return $hlavicky;
+    }
+
+    protected function strankovani(int $celkem, int $naStranu, int $pozadovana, callable $adresa): array {
+        $stran = max(1, (int) ceil($celkem / $naStranu));
+        $strana = min(max(1, $pozadovana), $stran);
+        $stranky = [];
+        $minule = 0;
+        for ($i = 1; $i <= $stran; $i++) {
+            if ($i === 1 || $i === $stran || abs($i - $strana) <= 2) {
+                if ($i - $minule > 1) {
+                    $stranky[] = ['cislo' => null, 'url' => '', 'aktualni' => false];   // mezera „…“
+                }
+                $stranky[] = ['cislo' => $i, 'url' => $adresa($i), 'aktualni' => $i === $strana];
+                $minule = $i;
+            }
+        }
+        return [
+            'celkem'    => $celkem,
+            'stran'     => $stran,
+            'strana'    => $strana,
+            'offset'    => ($strana - 1) * $naStranu,
+            'od'        => $celkem > 0 ? ($strana - 1) * $naStranu + 1 : 0,
+            'do'        => min($strana * $naStranu, $celkem),
+            'stranky'   => $stranky,
+            'predchozi' => $strana > 1 ? $adresa($strana - 1) : null,
+            'dalsi'     => $strana < $stran ? $adresa($strana + 1) : null,
+        ];
+    }
 }

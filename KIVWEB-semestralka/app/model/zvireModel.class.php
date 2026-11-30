@@ -75,8 +75,16 @@ class ZvireModel{
         );
     }
 
-    /** Seznam zvířat pro správu: $q hledá ve jménu, pavilonu a potravě, $pavilon (0 = všechny) omezí na jeden pavilon. */
-    public function hledat(string $q = '', int $pavilon = 0): array
+    /** Sloupce, podle kterých se smí řadit správa zvířat (klíč z adresy => SQL výraz). Do SQL se nikdy nedává text z adresy. */
+    public const RAZENI = [
+        'zvire'   => 'z.jmeno_zvirete',
+        'pavilon' => 'pav.jmeno_pavilonu',
+        'potrava' => 'p.typ_potravy',
+        'pece'    => 'pocet_pece',
+    ];
+
+    /** Podmínka WHERE a parametry pro hledání a filtr pavilonu (společné pro výpis i počet). */
+    private function podminky(string $q, int $pavilon): array
     {
         $kde = [];
         $params = [];
@@ -88,14 +96,40 @@ class ZvireModel{
             $kde[] = 'z.pavilon = :pavilon';
             $params[':pavilon'] = $pavilon;
         }
+        return [$kde ? 'WHERE ' . implode(' AND ', $kde) : '', $params];
+    }
+
+    /** Počet zvířat, která vyhovují hledání a filtru (pro stránkování). */
+    public function pocet(string $q = '', int $pavilon = 0): int
+    {
+        [$kde, $params] = $this->podminky($q, $pavilon);
+        $radky = $this->db->select(
+            'SELECT COUNT(*) AS pocet FROM zvirata z
+             LEFT JOIN pavilon pav ON pav.ID_pavilon = z.pavilon
+             LEFT JOIN potrava p ON p.ID_potrava = z.potrava ' . $kde,
+            $params
+        );
+        return (int) $radky[0]['pocet'];
+    }
+
+    /**
+     * Jedna stránka seznamu zvířat pro správu: $q hledá ve jménu, pavilonu a potravě, $pavilon (0 = všechny) omezí
+     * na jeden pavilon, $razeni je klíč z RAZENI (prázdný = podle jména), $smer asc nebo desc.
+     */
+    public function hledat(string $q = '', int $pavilon = 0, string $razeni = '', string $smer = 'asc', int $limit = 10, int $offset = 0): array
+    {
+        [$kde, $params] = $this->podminky($q, $pavilon);
+        $sloupec = self::RAZENI[$razeni] ?? self::RAZENI['zvire'];
+        $porad = $sloupec . ' ' . ($smer === 'desc' ? 'DESC' : 'ASC');
         return $this->db->select(
             'SELECT z.id_zvirata, z.jmeno_zvirete, pav.jmeno_pavilonu, p.typ_potravy,
                     (SELECT COUNT(*) FROM pece pe WHERE pe.ID_zvirata = z.id_zvirata) AS pocet_pece
              FROM zvirata z
              LEFT JOIN pavilon pav ON pav.ID_pavilon = z.pavilon
              LEFT JOIN potrava p ON p.ID_potrava = z.potrava
-             ' . ($kde ? 'WHERE ' . implode(' AND ', $kde) : '') . '
-             ORDER BY z.jmeno_zvirete, z.id_zvirata',
+             ' . $kde . '
+             ORDER BY ' . $porad . ', z.jmeno_zvirete, z.id_zvirata
+             LIMIT ' . (int) $limit . ' OFFSET ' . (int) $offset,
             $params
         );
     }

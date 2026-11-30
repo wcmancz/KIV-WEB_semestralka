@@ -49,7 +49,7 @@ if ($dnesni === null) {
                 <p class="mb-1"><span class="badge text-bg-<?= $stav[1] ?>"><?= htmlspecialchars($stav[0]) ?></span></p>
                 <p class="mb-0 text-white-50"><?= htmlspecialchars($stav[2]) ?></p>
                 <p class="mb-1">Petr Nam Hoang</p>
-                <p class="mb-1">Zoologická zahrada - ještě vymyslet název :/</p>
+                <p class="mb-1">Zoologická zahrada Domažlice</p>
             </div>
         </div>
     </div>

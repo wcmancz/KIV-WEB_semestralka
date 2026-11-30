@@ -136,13 +136,16 @@ class ZvireController extends BaseController
         $pavilony = $model->pavilonySPoctem();
         $potravy = $model->potravy();
 
-        // Hledání a filtr pavilonu ze adresy (zachovají se po každé akci).
+        // Hledání, filtr pavilonu, řazení a stránka z adresy (zachovají se po každé akci).
         $q = $_GET['q'] ?? '';
         $q = is_string($q) ? mb_substr(trim($q), 0, 100) : '';
         $idPavilonuFiltr = (int) (is_string($_GET['pavilon'] ?? null) ? $_GET['pavilon'] : 0);
         if (!in_array($idPavilonuFiltr, array_map('intval', array_column($pavilony, 'ID_pavilon')), true)) {
             $idPavilonuFiltr = 0;
         }
+        [$razeni, $smer] = $this->razeniZAdresy(ZvireModel::RAZENI);
+        $strana = max(1, (int) (is_string($_GET['strana'] ?? null) ? $_GET['strana'] : 1));
+        $stav = ['q' => $q, 'pavilon' => $idPavilonuFiltr, 'razeni' => $razeni, 'smer' => $smer, 'strana' => $strana];
 
         $chyby = [];
         $old = ['jmeno' => '', 'pavilon' => 0, 'potrava' => 0];
@@ -153,7 +156,7 @@ class ZvireController extends BaseController
             $akce = $_POST['akce'] ?? '';
 
             if ($akce === 'smazat_zvire') {
-                $this->odeber($model, (int) ($_POST['id'] ?? 0), $q, $idPavilonuFiltr);
+                $this->odeber($model, (int) ($_POST['id'] ?? 0), $stav);
             } elseif ($akce === 'nove_zvire' || $akce === 'upravit_zvire') {
                 $upravovane = $akce === 'upravit_zvire' ? (int) ($_POST['id'] ?? 0) : 0;
                 $old = [
@@ -170,10 +173,10 @@ class ZvireController extends BaseController
                     $potrava = $old['potrava'] > 0 ? $old['potrava'] : null;
                     if ($upravovane > 0) {
                         $model->upravit($upravovane, $old['jmeno'], $old['pavilon'], $potrava);
-                        $this->presmerujNaSpravu('Zvíře „' . $old['jmeno'] . '“ bylo upraveno.', null, $q, $idPavilonuFiltr);
+                        $this->presmerujNaSpravu('Zvíře „' . $old['jmeno'] . '“ bylo upraveno.', null, $stav);
                     }
                     $model->pridat($old['jmeno'], $old['pavilon'], $potrava);
-                    $this->presmerujNaSpravu('Zvíře „' . $old['jmeno'] . '“ bylo přidáno.', null, $q, $idPavilonuFiltr);
+                    $this->presmerujNaSpravu('Zvíře „' . $old['jmeno'] . '“ bylo přidáno.', null, $stav);
                 }
             } else {
                 http_response_code(400);
@@ -192,22 +195,36 @@ class ZvireController extends BaseController
         $chybaAkce = $_SESSION['flash_chyba'] ?? '';
         unset($_SESSION['flash'], $_SESSION['flash_chyba']);
 
-        $seznam = $model->hledat($q, $idPavilonuFiltr);
+        // Stránkování: 10 zvířat na stránku. Stránka se omezí na existující (po smazání poslední položky se vrátí o jednu zpět).
+        $naStranu = 10;
+        $adresa = fn(int $s, ?string $r = null, ?string $d = null): string
+        => $this->adresaSpravy([...$stav, 'strana' => $s, 'razeni' => $r ?? $razeni, 'smer' => $d ?? $smer]);
+        $str = $this->strankovani($model->pocet($q, $idPavilonuFiltr), $naStranu, $strana, fn(int $s): string => $adresa($s));
+        $stav['strana'] = $str['strana'];
+
+        $seznam = $model->hledat($q, $idPavilonuFiltr, $razeni, $smer, $naStranu, $str['offset']);
         foreach ($seznam as &$z) {
             $z['duvod'] = $this->nelzeOdebrat($z);
         }
         unset($z);
 
-        // Adresa pro formuláře a odkazy (zachová hledání a filtr).
-        $filtrParams = array_filter(['q' => $q, 'pavilon' => $idPavilonuFiltr ?: ''], fn($v) => $v !== '');
-        $akceUrl = 'index.php?' . http_build_query(['page' => 'zvirata'] + $filtrParams);
-        $jeFiltr = $filtrParams !== [];
+        // Hlavičky tabulky: kliknutí řadí vzestupně, další kliknutí na stejný sloupec sestupně.
+        $hlavicky = $this->hlavickyRazeni(
+            ['zvire' => 'Zvíře', 'pavilon' => 'Pavilon', 'potrava' => 'Potrava', 'pece' => 'Péče'],
+            $razeni, $smer, $adresa
+        );
+
+        // Adresa pro formuláře a odkazy (zachová hledání, filtr, řazení i stránku).
+        $akceUrl = $this->adresaSpravy($stav);
+        $zrusitFiltr = $this->adresaSpravy(['q' => '', 'pavilon' => 0, 'razeni' => $razeni, 'smer' => $smer, 'strana' => 1]);
+        $jeFiltr = $q !== '' || $idPavilonuFiltr > 0;
+        $strankovaniPopisek = 'Stránkování zvířat';
         $csrf = $this->csrfToken();
 
         require ROOT . 'app/view/admin/zvirata.php';
     }
 
-    private function odeber(ZvireModel $model, int $id, string $q, int $pavilon): void
+    private function odeber(ZvireModel $model, int $id, array $stav): void
     {
         $cil = $model->podleId($id);
         $chyba = $cil === null ? 'Zvíře neexistuje.' : $this->nelzeOdebrat($cil);
@@ -222,7 +239,7 @@ class ZvireController extends BaseController
                 $chyba = 'Zvíře má navázané záznamy (péče), odebrat ho nelze.';
             }
         }
-        $this->presmerujNaSpravu($chyba === null ? 'Zvíře „' . $cil['jmeno_zvirete'] . '“ bylo odebráno.' : null, $chyba, $q, $pavilon);
+        $this->presmerujNaSpravu($chyba === null ? 'Zvíře „' . $cil['jmeno_zvirete'] . '“ bylo odebráno.' : null, $chyba, $stav);
     }
 
     private function nelzeOdebrat(array $z): ?string
@@ -233,18 +250,26 @@ class ZvireController extends BaseController
         return null;
     }
 
-    private function presmerujNaSpravu(?string $uspech, ?string $chyba, string $q, int $pavilon): void
+    private function presmerujNaSpravu(?string $uspech, ?string $chyba, array $stav): void
     {
         if ($chyba === null) {
             $_SESSION['flash'] = (string) $uspech;
         } else {
             $_SESSION['flash_chyba'] = $chyba;
         }
-        $params = ['page' => 'zvirata'];
-        if ($q !== '') { $params['q'] = $q; }
-        if ($pavilon > 0) { $params['pavilon'] = $pavilon; }
-        header('Location: index.php?' . http_build_query($params));
+        header('Location: ' . $this->adresaSpravy($stav));
         exit;
+    }
+
+    /** Adresa správy zvířat se zachovaným hledáním, filtrem pavilonu, řazením a stránkou. */
+    private function adresaSpravy(array $s): string
+    {
+        $params = ['page' => 'zvirata'];
+        if ($s['q'] !== '') { $params['q'] = $s['q']; }
+        if ($s['pavilon'] > 0) { $params['pavilon'] = $s['pavilon']; }
+        if ($s['razeni'] !== '') { $params['razeni'] = $s['razeni']; $params['smer'] = $s['smer']; }
+        if ($s['strana'] > 1) { $params['strana'] = $s['strana']; }
+        return 'index.php?' . http_build_query($params);
     }
 
     private function zkontroluj(array $d, array $pavilony, array $potravy): array

@@ -9,7 +9,7 @@ if (!defined('ROOT')) {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Správa péče – Zoo</title>
+    <title>Správa péče - Zoo</title>
     <link rel="stylesheet" href="assets/vendor/bootstrap/css/bootstrap.min.css">
     <link rel="stylesheet" href="assets/vendor/fontawesome/css/all.min.css">
     <link rel="stylesheet" href="assets/css/style.css">
@@ -181,7 +181,7 @@ if (!defined('ROOT')) {
     <div id="pridelena-pece-sekce">
         <div class="card shadow-sm">
             <div class="table-responsive">
-                <table class="table table-hover align-middle mb-0">
+                <table class="table table-karty table-hover align-middle mb-0">
                     <thead class="table-light">
                     <tr>
                         <?php /* Hlavičky s odkazy: kliknutí seřadí tabulku podle sloupce, další kliknutí otočí směr. */ ?>
@@ -222,12 +222,12 @@ if (!defined('ROOT')) {
                                 <a class="fw-semibold text-decoration-none" href="index.php?page=zvire&amp;id=<?= (int) $z['ID_zvirata'] ?>"><?= htmlspecialchars($z['jmeno_zvirete']) ?></a>
                                 <small class="d-block text-body-secondary"><?= htmlspecialchars($z['jmeno_pavilonu'] ?? '') ?></small>
                             </td>
-                            <td><span class="badge text-bg-<?= $z['typ_barva'] ?>"><?= htmlspecialchars($z['nazev_typu'] ?? '') ?></span></td>
-                            <td class="text-nowrap">
+                            <td data-label="Péče"><span class="badge text-bg-<?= $z['typ_barva'] ?>"><?= htmlspecialchars($z['nazev_typu'] ?? '') ?></span></td>
+                            <td class="text-nowrap" data-label="Období">
                                 <?= htmlspecialchars($z['od_cz']) ?>
                                 <span class="text-body-secondary">→ <?= htmlspecialchars($z['do_cz']) ?></span>
                             </td>
-                            <td><span class="badge text-bg-<?= $z['stav_barva'] ?>"><?= htmlspecialchars($z['stav_text']) ?></span></td>
+                            <td data-label="Stav"><span class="badge text-bg-<?= $z['stav_barva'] ?>"><?= htmlspecialchars($z['stav_text']) ?></span></td>
                             <?php if ($jeAdmin): ?>
                                 <td class="cell-actions text-end">
                                     <?php if ($z['muze_ukoncit']): ?>

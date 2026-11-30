@@ -33,10 +33,20 @@ class UzivateleController extends BaseController
         $chybaAkce = $_SESSION['flash_chyba'] ?? '';
         unset($_SESSION['flash'], $_SESSION['flash_chyba']);
 
-        $q = $_GET['q'] ?? '';
-        $q = is_string($q) ? mb_substr(trim($q), 0, 100) : '';
+        // Hledání, řazení a stránka z adresy (zachovají se po každé akci).
+        $stav = $this->stavZAdresy();
+        $q = $stav['q'];
+        $razeni = $stav['razeni'];
+        $smer = $stav['smer'];
 
-        $uzivatele = $model->hledat($q);
+        // Stránkování: 10 uživatelů na stránku. Stránka se omezí na existující (po smazání poslední položky o jednu zpět).
+        $naStranu = 10;
+        $adresa = fn(int $s, ?string $r = null, ?string $d = null): string
+        => $this->adresaUzivatelu([...$stav, 'strana' => $s, 'razeni' => $r ?? $razeni, 'smer' => $d ?? $smer]);
+        $str = $this->strankovani($model->pocet($q), $naStranu, $stav['strana'], fn(int $s): string => $adresa($s));
+        $stav['strana'] = $str['strana'];
+
+        $uzivatele = $model->hledat($q, $razeni, $smer, $naStranu, $str['offset']);
         foreach ($uzivatele as &$u) {
             $u['duvod'] = $this->nelzeSpravovat($u, $user);                                            // proč nejde upravit nic
             $u['duvod_smazat'] = $u['duvod'] ?? ((int) $u['pocet_pece'] > 0
@@ -49,7 +59,11 @@ class UzivateleController extends BaseController
             'zamestnanec' => 'stará se o zvířata',
             'brigadnik'   => 'dočasná výpomoc',
         ];
-        $akceUrl = 'index.php?page=uzivatele' . ($q !== '' ? '&q=' . urlencode($q) : '');   // formuláře zachovají hledání
+        // Hlavičky tabulky: kliknutí řadí vzestupně, další kliknutí na stejný sloupec sestupně.
+        $hlavicky = $this->hlavickyRazeni(['uzivatel' => 'Uživatel', 'role' => 'Role'], $razeni, $smer, $adresa);
+        $akceUrl = $this->adresaUzivatelu($stav);   // formuláře zachovají hledání, řazení i stránku
+        $zrusitHledani = $this->adresaUzivatelu(['q' => '', 'razeni' => $razeni, 'smer' => $smer, 'strana' => 1]);
+        $strankovaniPopisek = 'Stránkování uživatelů';
         $csrf = $this->csrfToken();
         $jeSuperadmin = $user['role'] === 'superadmin';
 
@@ -111,10 +125,32 @@ class UzivateleController extends BaseController
             $_SESSION['flash'] = $uspech;
         }
 
-        // Zpět na stejný výpis (hledání zůstane).
-        $q = $_GET['q'] ?? '';
-        header('Location: index.php?page=uzivatele' . (is_string($q) && $q !== '' ? '&q=' . urlencode($q) : ''));
+        // Zpět na stejný výpis (hledání, řazení i stránka zůstanou).
+        header('Location: ' . $this->adresaUzivatelu($this->stavZAdresy()));
         exit;
+    }
+
+    /** Hledání, řazení a stránka z adresy. Řazení se bere jen z povolených sloupců modelu. */
+    private function stavZAdresy(): array
+    {
+        $q = $_GET['q'] ?? '';
+        [$razeni, $smer] = $this->razeniZAdresy(UzivatelModel::RAZENI);
+        return [
+            'q'      => is_string($q) ? mb_substr(trim($q), 0, 100) : '',
+            'razeni' => $razeni,
+            'smer'   => $smer,
+            'strana' => max(1, (int) (is_string($_GET['strana'] ?? null) ? $_GET['strana'] : 1)),
+        ];
+    }
+
+    /** Adresa správy uživatelů se zachovaným hledáním, řazením a stránkou. */
+    private function adresaUzivatelu(array $s): string
+    {
+        $params = ['page' => 'uzivatele'];
+        if ($s['q'] !== '') { $params['q'] = $s['q']; }
+        if ($s['razeni'] !== '') { $params['razeni'] = $s['razeni']; $params['smer'] = $s['smer']; }
+        if ($s['strana'] > 1) { $params['strana'] = $s['strana']; }
+        return 'index.php?' . http_build_query($params);
     }
 
     /** Důvod, proč uživatele nejde spravovat, nebo null. */

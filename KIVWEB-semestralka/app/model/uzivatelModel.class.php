@@ -72,16 +72,48 @@ class UzivatelModel
                     (SELECT COUNT(*) FROM pece pe WHERE pe.ID_zamestnance = u.id_uzivatele) AS pocet_pece
              FROM uzivatele u JOIN role_zam r ON r.id_role = u.id_role';
 
-    /** Všichni uživatelé včetně návštěvníků; $q hledá ve jménu, loginu, e-mailu a roli. */
-    public function hledat(string $q = ''): array
+    /** Sloupce, podle kterých se smí řadit správa uživatelů (klíč z adresy => SQL výraz). Do SQL se nikdy nedává text z adresy. */
+    public const RAZENI = [
+        'uzivatel' => "CONCAT_WS(' ', u.prijmeni, u.jmeno)",
+        'role'     => 'r.id_role',
+    ];
+
+    /** Podmínka WHERE a parametry pro hledání (společné pro výpis i počet). */
+    private function podminky(string $q): array
     {
-        $params = [];
-        $kde = '';
-        if ($q !== '') {
-            $kde = " WHERE CONCAT_WS(' ', u.jmeno, u.prijmeni) LIKE :q1 OR u.login LIKE :q2 OR u.email LIKE :q3 OR r.role_zam LIKE :q4";
-            $params[':q1'] = $params[':q2'] = $params[':q3'] = $params[':q4'] = '%' . addcslashes($q, '%_\\') . '%';
+        if ($q === '') {
+            return ['', []];
         }
-        return $this->db->select(self::VYBER . $kde . ' ORDER BY r.id_role, u.prijmeni, u.jmeno, u.id_uzivatele', $params);
+        $like = '%' . addcslashes($q, '%_\\') . '%';
+        return [
+            " WHERE CONCAT_WS(' ', u.jmeno, u.prijmeni) LIKE :q1 OR u.login LIKE :q2 OR u.email LIKE :q3 OR r.role_zam LIKE :q4",
+            [':q1' => $like, ':q2' => $like, ':q3' => $like, ':q4' => $like],
+        ];
+    }
+
+    /** Počet uživatelů, kteří vyhovují hledání (pro stránkování). */
+    public function pocet(string $q = ''): int
+    {
+        [$kde, $params] = $this->podminky($q);
+        $radky = $this->db->select('SELECT COUNT(*) AS pocet FROM uzivatele u JOIN role_zam r ON r.id_role = u.id_role' . $kde, $params);
+        return (int) $radky[0]['pocet'];
+    }
+
+    /**
+     * Jedna stránka uživatelů včetně návštěvníků; $q hledá ve jménu, loginu, e-mailu a roli, $razeni je klíč z RAZENI
+     * (prázdný = podle role a jména), $smer asc nebo desc.
+     */
+    public function hledat(string $q = '', string $razeni = '', string $smer = 'asc', int $limit = 10, int $offset = 0): array
+    {
+        [$kde, $params] = $this->podminky($q);
+        $dir = $smer === 'desc' ? 'DESC' : 'ASC';
+        $porad = isset(self::RAZENI[$razeni])
+            ? self::RAZENI[$razeni] . ' ' . $dir . ', u.id_uzivatele'
+            : 'r.id_role, u.prijmeni, u.jmeno, u.id_uzivatele';
+        return $this->db->select(
+            self::VYBER . $kde . ' ORDER BY ' . $porad . ' LIMIT ' . (int) $limit . ' OFFSET ' . (int) $offset,
+            $params
+        );
     }
 
     public function podleId(int $id): ?array

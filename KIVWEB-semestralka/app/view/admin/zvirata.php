@@ -9,7 +9,7 @@ if (!defined('ROOT')) {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Zvířata – Zoo</title>
+    <title>Zvířata - Zoo</title>
     <link rel="stylesheet" href="assets/vendor/bootstrap/css/bootstrap.min.css">
     <link rel="stylesheet" href="assets/vendor/fontawesome/css/all.min.css">
     <link rel="stylesheet" href="assets/css/style.css">
@@ -107,6 +107,10 @@ if (!defined('ROOT')) {
 
     <form method="get" action="index.php" class="card shadow-sm mb-3">
         <input type="hidden" name="page" value="zvirata">
+        <?php if ($razeni !== ''): ?>
+            <input type="hidden" name="razeni" value="<?= htmlspecialchars($razeni) ?>">
+            <input type="hidden" name="smer" value="<?= htmlspecialchars($smer) ?>">
+        <?php endif; ?>
         <div class="card-body">
             <div class="row g-2 align-items-end">
                 <div class="col-lg-6">
@@ -129,7 +133,7 @@ if (!defined('ROOT')) {
                 <div class="col-sm-6 col-lg-3 d-flex gap-2">
                     <button type="submit" class="btn btn-primary flex-grow-1">Hledat</button>
                     <?php if ($jeFiltr): ?>
-                        <a href="index.php?page=zvirata" class="btn btn-outline-secondary" title="Zrušit filtr"><i class="fa-solid fa-xmark"></i></a>
+                        <a href="<?= htmlspecialchars($zrusitFiltr) ?>" class="btn btn-outline-secondary" title="Zrušit filtr"><i class="fa-solid fa-xmark"></i></a>
                     <?php endif; ?>
                 </div>
             </div>
@@ -141,10 +145,8 @@ if (!defined('ROOT')) {
             <table class="table table-karty table-hover align-middle mb-0">
                 <thead class="table-light">
                 <tr>
-                    <th scope="col">Zvíře</th>
-                    <th scope="col">Pavilon</th>
-                    <th scope="col">Potrava</th>
-                    <th scope="col">Péče</th>
+                    <?php /* Hlavičky s odkazy: kliknutí seřadí tabulku podle sloupce, další kliknutí otočí směr. */ ?>
+                    <?php foreach ($hlavicky as $h): require ROOT . 'app/view/components/hlavicka_razeni.php'; endforeach; ?>
                     <th scope="col"><span class="visually-hidden">Akce</span></th>
                 </tr>
                 </thead>
@@ -183,6 +185,8 @@ if (!defined('ROOT')) {
             </table>
         </div>
     </div>
+
+    <?php require ROOT . 'app/view/components/strankovani.php'; ?>
 </main>
 
 <?php require ROOT . 'app/view/components/footer.php'; ?>

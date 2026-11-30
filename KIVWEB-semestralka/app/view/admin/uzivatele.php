@@ -9,7 +9,7 @@ if (!defined('ROOT')) {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Uživatelé – Zoo</title>
+    <title>Uživatelé - Zoo</title>
     <link rel="stylesheet" href="assets/vendor/bootstrap/css/bootstrap.min.css">
     <link rel="stylesheet" href="assets/vendor/fontawesome/css/all.min.css">
     <link rel="stylesheet" href="assets/css/style.css">
@@ -113,6 +113,10 @@ if (!defined('ROOT')) {
 
     <form method="get" action="index.php" class="card shadow-sm mb-3">
         <input type="hidden" name="page" value="uzivatele">
+        <?php if ($razeni !== ''): ?>
+            <input type="hidden" name="razeni" value="<?= htmlspecialchars($razeni) ?>">
+            <input type="hidden" name="smer" value="<?= htmlspecialchars($smer) ?>">
+        <?php endif; ?>
         <div class="card-body">
             <div class="row g-2 align-items-end">
                 <div class="col-md-8 col-lg-6">
@@ -126,7 +130,7 @@ if (!defined('ROOT')) {
                 <div class="col-md-4 col-lg-3 d-flex gap-2">
                     <button type="submit" class="btn btn-primary flex-grow-1">Hledat</button>
                     <?php if ($q !== ''): ?>
-                        <a href="index.php?page=uzivatele" class="btn btn-outline-secondary" title="Zrušit hledání"><i class="fa-solid fa-xmark"></i></a>
+                        <a href="<?= htmlspecialchars($zrusitHledani) ?>" class="btn btn-outline-secondary" title="Zrušit hledání"><i class="fa-solid fa-xmark"></i></a>
                     <?php endif; ?>
                 </div>
             </div>
@@ -138,8 +142,8 @@ if (!defined('ROOT')) {
             <table class="table table-karty align-middle mb-0">
                 <thead class="table-light">
                 <tr>
-                    <th scope="col">Uživatel</th>
-                    <th scope="col">Role</th>
+                    <?php /* Hlavičky s odkazy: kliknutí seřadí tabulku podle sloupce, další kliknutí otočí směr. */ ?>
+                    <?php foreach ($hlavicky as $h): require ROOT . 'app/view/components/hlavicka_razeni.php'; endforeach; ?>
                     <th scope="col"><span class="visually-hidden">Akce</span></th>
                 </tr>
                 </thead>
@@ -209,6 +213,8 @@ if (!defined('ROOT')) {
             </table>
         </div>
     </div>
+
+    <?php require ROOT . 'app/view/components/strankovani.php'; ?>
 </main>
 
 <?php require ROOT . 'app/view/components/footer.php'; ?>

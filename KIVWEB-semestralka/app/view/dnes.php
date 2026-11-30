@@ -9,7 +9,7 @@ if (!defined('ROOT')) {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Dnešní péče – Zoo</title>
+    <title>Dnešní péče - Zoo</title>
     <link rel="stylesheet" href="assets/vendor/bootstrap/css/bootstrap.min.css">
     <link rel="stylesheet" href="assets/vendor/fontawesome/css/all.min.css">
     <link rel="stylesheet" href="assets/css/style.css">
@@ -37,7 +37,7 @@ if (!defined('ROOT')) {
                     <span class="badge text-bg-light border"><?= count($radky) ?></span>
                 </div>
                 <div class="table-responsive">
-                    <table class="table align-middle mb-0" style="table-layout: fixed; min-width: 36rem;">
+                    <table class="table table-karty tabulka-dnes align-middle mb-0">
                         <colgroup><col style="width: 30%"><col style="width: 25%"><col style="width: 27%"><col style="width: 18%"></colgroup>
                         <tbody>
                         <?php foreach ($radky as $r): ?>
@@ -46,7 +46,7 @@ if (!defined('ROOT')) {
                                     <a class="fw-semibold text-decoration-none" href="index.php?page=zvire&amp;id=<?= (int) $r['ID_zvirata'] ?>"><?= htmlspecialchars($r['jmeno_zvirete']) ?></a>
                                 </td>
                                 <td><span class="badge text-bg-secondary"><?= htmlspecialchars($r['nazev_typu'] ?? '') ?></span></td>
-                                <td class="lh-sm">
+                                <td class="lh-sm" data-label="Zaměstnanec">
                                     <?= htmlspecialchars($r['zamestnanec']) ?>
                                     <?php if ($r['moje']): ?><span class="badge text-bg-primary ms-1">vy</span><?php endif; ?>
                                 </td>
