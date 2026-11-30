@@ -1,4 +1,9 @@
 <?php
+/*
+ * dlaždice se souhrnem, sloupcové grafy z CSS
+ * a tabulky
+ * čísla z StatistikyModel
+ */
 if (!defined('ROOT')) {
     header('Location: ../../../index.php?page=statistiky');
     exit;

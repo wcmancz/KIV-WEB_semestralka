@@ -1,4 +1,8 @@
 <?php
+/*
+ * komponenta - horní menu. položky se ukážou podle role
+ * na úzkých displejích se sbalí do tlačítka s rozbalovací nabídkou
+ */
 
 if (!defined('ROOT')) {
     exit;

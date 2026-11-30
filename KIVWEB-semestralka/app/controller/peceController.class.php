@@ -7,15 +7,23 @@ use App\Model\PeceModel;
 use App\Model\ZamestnanecModel;
 use App\Model\ZvireModel;
 
+/**
+ * správa péče (index.php?page=admin)
+ * admin: přiděluje péči (jeden zaměstnanec, víc zvířat), filtruje, ukončuje a maže záznamy
+ * zaměst. a brig.: vidí jen svoje péče
+ */
 class PeceController extends BaseController {
 
+    /**
+     * Zobrazí stránku a zpracuje POST akce pridat / smazat / ukoncit
+     */
     public function sprava(): void {
         $this->vyzadatRoli(['superadmin', 'admin', 'zamestnanec', 'brigadnik']);
         $user = $this->user();
         $jeAdmin = in_array($user['role'], ['admin', 'superadmin'], true);
 
         if($_SERVER['REQUEST_METHOD'] === 'POST') {
-            $this->vyzadatAdmina();
+            $this->vyzadatAdmina(); // post smí jen admin
         }
 
         $pece = new PeceModel();
@@ -25,6 +33,7 @@ class PeceController extends BaseController {
         $typy = $jeAdmin ? $pece->typy(): [];
 
         // Hledání a filtry jsou jen pro admina (zaměstnanec vidí vždy jen svoje péče bez filtru).
+        // filtr z adresy; každá hodnota se ověří
         $filtr = ['q' => '', 'typ' => 0, 'stav' => ''];
         if ($jeAdmin) {
             $filtr['q'] = mb_substr(trim($this->get('q')), 0, 100);
@@ -37,6 +46,7 @@ class PeceController extends BaseController {
         $stavy = PeceModel::STAVY;
 
         // Řazení podle kliknutého sloupce (sloupec zaměstnance řadí jen admin, který ho vidí).
+        // sloupce, podle kterých jde řadit; klíč e pak znovu ověří whitelistem v modelu
         $sloupce = ['zvire' => 'Zvíře', 'pece' => 'Péče', 'obdobi' => 'Období', 'stav' => 'Stav'];
         if ($jeAdmin) {
             $sloupce = ['zamestnanec' => 'Zaměstnanec'] + $sloupce;
@@ -53,6 +63,7 @@ class PeceController extends BaseController {
 
         $chyby = [];
 
+        // co si uživatel zadal do formuláře; vrací se zpět do polí, pokud něco zadal špatně aby to celé nezmizelo
         $old = ['zamestnanec' => 0, 'zvirata' => [], 'typ' => 0, 'od' => $dnes, 'do' => ''];
 
         $uspech = $_SESSION['flash'] ?? '';
@@ -73,7 +84,7 @@ class PeceController extends BaseController {
                     'od' => trim($_POST['datum_od'] ?? ''),
                     'do' => trim($_POST['datum_do'] ?? ''),
                 ];
-
+                // server kontroluje znovu, i když to hlídá už formulář
                 $chyby = $this->zkontrolujPrideleni($old, $zamestnanci, $pavilony, $typy);
 
                 if (!$chyby) {
@@ -100,6 +111,7 @@ class PeceController extends BaseController {
 
         // Stránkování: 10 záznamů na stránku.
         $naStranu = 10;
+        // admin vidí všechny péče, ostatní jen svoje
         $idZam = $jeAdmin ? null : (int) $user['id'];
         $celkem = $pece->pocet($filtr, $idZam);
         $stran = max(1, (int) ceil($celkem / $naStranu));
@@ -109,6 +121,7 @@ class PeceController extends BaseController {
             $dnes
         );
 
+        // funcke, která složí odkaz na stránku se zachovaným filtrem a řazením
         $adresa = fn(int $cisloStrany, ?string $r = null, ?string $s = null): string
         => $this->adresa($filtr, $r ?? $razeni, $s ?? $smer, $cisloStrany);
 
@@ -148,6 +161,7 @@ class PeceController extends BaseController {
         require ROOT . 'app/view/admin/pece.php';
     }
 
+    // uloží zprávu o výsledku akce do session a přesměruje
     private function zpravaPoAkci(bool $ok, string $uspech, string $chyba, string $adresa): void {
         if($ok) {
             $_SESSION['flash'] = $uspech;
@@ -212,6 +226,7 @@ class PeceController extends BaseController {
         return $radky;
     }
 
+    // serverová validace formuláře přidělení: existující zaměstnanec, zvířata a druh péče, platná data, konec ne před začátkem
     private function zkontrolujPrideleni(array $d, array $zamestnanci, array $pavilony, array $typy): array {
         $chyby = [];
 
@@ -260,6 +275,7 @@ class PeceController extends BaseController {
         return $chyby;
     }
 
+    // datum ve tvaru RRRR-MM-DD, které existuje
     private function platneDatum(string $text): bool {
         $datum = \DateTime::createFromFormat('Y-m-d', $text);
         return $datum !== false && $datum->format('Y-m-d') === $text;

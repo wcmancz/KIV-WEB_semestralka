@@ -20,6 +20,7 @@ class ZvireModel{
      *  $pavilony[ID]['info'] = údaje o pavilonu
      *  $pavilony[ID]['zvirata'] = seznam zvířat
      */
+    // pavilony se zvířaty pro úvodní stránku
     public function pavilonyAZvirata(): array
     {
         $radky = $this->db->select(
@@ -41,11 +42,13 @@ class ZvireModel{
         return $pavilony;
     }
 
+    // číselkník potravy
     public function potravy(): array{
         return $this->db->select(
             'SELECT ID_potrava, typ_potravy FROM potrava ORDER BY ID_potrava'
         );
     }
+
 
     public function pavilonySPoctem(): array {
         return $this->db->select(
@@ -57,6 +60,7 @@ class ZvireModel{
         );
     }
 
+    // pavilony a počet zvířat v každém
     public function pridat (string $jmeno, int $pavilon, ?int $potrava): int {
         $this->db->execute(
             'INSERT INTO zvirata (jmeno_zvirete, pavilon, potrava) VALUES (:jmeno, :pavilon, :potrava)',
@@ -65,6 +69,7 @@ class ZvireModel{
         return (int) $this->db->lastId();
     }
 
+    // přidá zvíře, vrací jeho nové ID
     public function seznam(): array
     {
         return $this->db->select(
@@ -144,6 +149,8 @@ class ZvireModel{
         return $radky[0] ?? null;
     }
 
+
+    // uloží změnu jména, pavilonu a potravy
     public function upravit(int $id, string $jmeno, int $pavilon, ?int $potrava): void
     {
         $this->db->execute(
@@ -152,6 +159,7 @@ class ZvireModel{
         );
     }
 
+    // jedno zvíře podle ID nebo null
     public function podleId(int $id): ?array
     {
         $radky = $this->db->select(
@@ -164,11 +172,13 @@ class ZvireModel{
         return $radky[0] ?? null;
     }
 
+    // smaže zvíře
     public function smazat(int $id): bool
     {
         return $this->db->execute('DELETE FROM zvirata WHERE id_zvirata = :id', [':id' => $id]) > 0;
     }
 
+    // detail zvířete včetně pavilonu, kontinentu, potravy a dnešní péče pro stránku zvire.php
     public function detail(int $id): ?array
     {
         $radky = $this->db->select(

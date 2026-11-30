@@ -1,8 +1,8 @@
 <?php
 /*
- * DATABASE – třída, která se stará o spojení s databází a o provádění SQL dotazů.
+ * DATABASE - třída, která se stará o spojení s databází a o provádění SQL dotazů.
  *
- * PREPARED STATEMENTS – SQL kód a hodnoty se posílají zvlášť, takže se nedá zneužít SQL injection.
+ * PREPARED STATEMENTS - SQL kód a hodnoty se posílají zvlášť, takže se nedá zneužít SQL injection.
  *
  * Použití:
  *   $db = new Database();

@@ -1,3 +1,6 @@
+/*
+    vlastní styl nad Bootstrapem. Barvy se přebíjejí přes CSS proměnné Bootstrapu, takže mění vzhled celého webu (obviously)
+ */
 :root {
     --bs-primary: #1f3a2b;
     --bs-primary-rgb: 31, 58, 43;

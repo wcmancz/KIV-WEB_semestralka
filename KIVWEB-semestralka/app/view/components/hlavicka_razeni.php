@@ -1,4 +1,8 @@
 <?php
+/*
+ * hlavička sloupce s odkazem na řazení
+ * očekává proměnnou $h
+ */
 ?>
 <th scope="col" aria-sort="<?= $h['aria'] ?>">
     <a href="<?= htmlspecialchars($h['url']) ?>" class="text-decoration-none text-reset text-nowrap">

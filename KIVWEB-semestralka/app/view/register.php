@@ -1,4 +1,9 @@
 <?php
+/*
+ * View - registrační form.
+ * proměnné od RegisterController
+ * Hodnoty se vypisují přes htmlspecialchars (ochrana proti XSS, SQL injection)
+ */
 if (!defined('ROOT')) {
     header('Location: ../../index.php?page=register');
     exit;

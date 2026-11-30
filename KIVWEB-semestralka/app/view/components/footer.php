@@ -1,4 +1,7 @@
 <?php
+/*
+ * komponenta - patička s otevírací dobou. podle aktuálního dne a času
+ */
 if (!defined('ROOT')) {
     exit;
 }

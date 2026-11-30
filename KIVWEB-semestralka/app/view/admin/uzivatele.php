@@ -1,4 +1,8 @@
 <?php
+/*
+ * View - správa uživatelů (admin): hledání, řazení, stránkování, změna role, blokace, ...
+ * pokud $u['duvod'] není null, jsou tlačítka uzamčena
+ */
 if (!defined('ROOT')) {
     header('Location: ../../../index.php?page=uzivatele');
     exit;

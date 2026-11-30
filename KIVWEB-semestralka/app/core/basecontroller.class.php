@@ -4,9 +4,18 @@ namespace App\Core;
 
 use App\Model\UzivatelModel;
 
+/**
+ * Splečná předek všech controllerů: přihlášený uživatel, kontrola rolí, CSRF ochrana, řazení a stránkování
+ * co potřebuje víc než jeden controller, je tady na jednom místě
+ */
 abstract class BaseController{
+    // aby se databáze na ověření účtu ptala jen jednou za požadavek, i když se user() volá víckrát
     private static bool $overeno = false;
 
+    /**
+     * Přihlášený uživatel ze session (nebo null). Při prvním volání v požadavku ověří v databázi, že účet pořád existuje a že není zablokovaný a obnoví roli
+     * díky tomu se změna role či blokace projeví hned, ne až po novém přihlášení
+     */
     protected function user(): ?array {
         if (!isset($_SESSION['user'])) {
             return null;
@@ -31,11 +40,13 @@ abstract class BaseController{
         return $_SESSION['user'];
     }
 
+    // je přihlášený a má jinou roli než návštěvník?
     protected function jeZamestnanec(): bool {
         $user = $this->user();
         return $user !== null && $user['role'] !== 'navstevnik';
     }
 
+    // pustí dál jen uvedené role; nepřihlášeného pošle na přihlášení, přihlášeného bez práva na chybovou stránku
     protected function vyzadatRoli(array $povoleneRole): void {
         $user = $this->user();
 
@@ -51,6 +62,7 @@ abstract class BaseController{
         }
     }
 
+    // CSRF token: náhodný řetězec v session, který musí přijít zpět s každým formulářem (hidden pole csrf). Cizí web ho nezná
     protected function csrfToken(): string {
         if(empty($_SESSION['csrf'])){
             $_SESSION['csrf'] = bin2hex(random_bytes(32));
@@ -58,11 +70,13 @@ abstract class BaseController{
         return $_SESSION['csrf'];
     }
 
+    // vrací true/false, zda poslaný token odpovídá (hash_equals porovnává v konstatním čase)
     protected function csrfPlatny(): bool {
         $token = $_POST["csrf"] ?? '';
         return is_string($token) && hash_equals($this->csrfToken(), $token);
     }
 
+    // jako csrfPlatny, ale při neplatném tokenu rovnou skočí na chybovou stránku
     protected function overCsrf(): void {
         $token = $_POST["csrf"] ?? '';
         if (!is_string($token) || !hash_equals($this->csrfToken(), $token)) {
@@ -71,16 +85,21 @@ abstract class BaseController{
         }
     }
 
+    // jen admin/superadmin
     protected function vyzadatAdmina(): void {
         $this->vyzadatRoli(['admin', 'superadmin']);
     }
 
+    // řazení z adresy: sloupec vezme jen z $povolene, směr je asc nebo dsc
+    // vrací sloubec nebo ''
     protected function razeniZAdresy(array $povolene): array {
         $razeni = is_string($_GET['razeni'] ?? null) ? $_GET['razeni'] : '';
         $smer = ($_GET['smer'] ?? '') === 'desc' ? 'desc' : 'asc';
         return [isset($povolene[$razeni]) ? $razeni : '', $smer];
     }
 
+    // hlavičky tabulky s odkazy na řazení
+    // $adresa(strana, razeni, smer) slozi odkaz
     protected function hlavickyRazeni(array $sloupce, string $razeni, string $smer, callable $adresa): array {
         $hlavicky = [];
         foreach ($sloupce as $klic => $text) {
@@ -97,6 +116,7 @@ abstract class BaseController{
         return $hlavicky;
     }
 
+    // pro komponentu strankovani.php
     protected function strankovani(int $celkem, int $naStranu, int $pozadovana, callable $adresa): array {
         $stran = max(1, (int) ceil($celkem / $naStranu));
         $strana = min(max(1, $pozadovana), $stran);

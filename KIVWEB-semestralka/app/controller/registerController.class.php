@@ -12,6 +12,7 @@ use PDOException;
 
 class RegisterController extends BaseController
 {
+    // obslouží index, validace form, kontrola duplicit a založení účtu s rolí návštěvník
     public function register(): void
     {
         // Přihlášený uživatel se registrovat nemusí.

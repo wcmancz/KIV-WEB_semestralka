@@ -1,4 +1,8 @@
 <?php
+/*
+ * stránkování pod tabulkou. šablona jen vypisuje co je připaveno v BaseController
+ * očekává proměnnou $str
+ */
 if ($str['celkem'] > 0): ?>
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3">
         <small class="text-body-secondary">Zobrazeno <?= $str['od'] ?>–<?= $str['do'] ?> z <?= $str['celkem'] ?></small>

@@ -1,9 +1,9 @@
 <?php
 /*
  * Rezervace komentovaných prohlídek.
- *   návštěvník – vytvoří rezervaci a vidí své rezervace i jejich stav (může zrušit čekající nebo schválenou),
- *   brigádník a vyšší role – rezervaci schválí a posouvá její stav (schválená → probíhá → dokončená),
- *   admin a superadmin – rezervaci navíc zamítnou (povinný důvod).
+ *   návštěvník - vytvoří rezervaci a vidí své rezervace i jejich stav (může zrušit čekající nebo schválenou),
+ *   brigádník a vyšší role - rezervaci schválí a posouvá její stav (schválená → probíhá → dokončená),
+ *   admin a superadmin - rezervaci navíc zamítnou (povinný důvod).
  */
 namespace App\Controller;
 
@@ -12,6 +12,7 @@ use App\Model\RezervaceModel;
 
 class RezervaceController extends BaseController
 {
+    //barva štítku pro každy stav rezervace
     private const BARVY = [
         RezervaceModel::CEKA      => 'warning',
         RezervaceModel::SCHVALENA => 'info',
@@ -20,6 +21,7 @@ class RezervaceController extends BaseController
         RezervaceModel::ZAMITNUTA => 'danger',
     ];
 
+    // rozdcestník
     public function rezervace(): void
     {
         $this->vyzadatRoli(['superadmin', 'admin', 'zamestnanec', 'brigadnik', 'navstevnik']);
@@ -32,7 +34,7 @@ class RezervaceController extends BaseController
         }
     }
 
-
+    // pohled návštěvníka: vytvoření rezervace, zrušení vlastní, výpis svých rezervací
     private function prohlidky(array $user): void
     {
         $model = new RezervaceModel();
@@ -55,6 +57,7 @@ class RezervaceController extends BaseController
                 $chyby = $this->zkontroluj($old, $model);
 
                 if (!$chyby) {
+                    // kapacitu a duplicitu hlídá samotn INSERT v modelu; kontrola v zkontroluj() slouží jen k hezké chybové hlášce
                     if ($model->vytvor((int) $user['id'], $old['datum'], $old['cas'] . ':00', (int) $old['osob'])) {
                         $this->presmeruj('Rezervace byla odeslána a čeká na schválení.');
                     }
@@ -75,6 +78,7 @@ class RezervaceController extends BaseController
         $rezervace = $model->mojeRezervace((int) $user['id']);
         foreach ($rezervace as &$r) {
             $this->doplnZobrazeni($r);
+            // zrušit jde jen čekající nebo schválená rezervace a jen do předvečera termínu
             $r['muze_zrusit'] = in_array((int) $r['id_stav'], [RezervaceModel::CEKA, RezervaceModel::SCHVALENA], true) && $r['datum'] > $dnes;
         }
         unset($r);
@@ -89,6 +93,7 @@ class RezervaceController extends BaseController
         require ROOT . 'app/view/rezervaceNavstevnik.php';
     }
 
+    // validace form: platné datum od zítřka do limitu dopředu, čas z nabízených složů, počet osob a volná kapacita
     private function zkontroluj(array $d, RezervaceModel $model): array
     {
         $chyby = [];
@@ -123,8 +128,10 @@ class RezervaceController extends BaseController
     }
 
 
+    // pohled zam: filtr období a stavu, výpis rezervací a tlačítka podle toho, co která rezervace a role smí
     private function sprava(array $user): void
     {
+        // zamítat smí všichni až na brigádníka
         $jeSpravce = in_array($user['role'], ['zamestnanec', 'admin', 'superadmin'], true);   // brigádník rezervace zamítat nesmí
         $model = new RezervaceModel();
 
@@ -148,6 +155,7 @@ class RezervaceController extends BaseController
         foreach ($rezervace as &$r) {
             $this->doplnZobrazeni($r);
             $id = (int) $r['id_stav'];
+            // která tlačítka se ukážou podle role
             $r['muze_schvalit'] = $id === RezervaceModel::CEKA;
             $r['muze_zahajit'] = $id === RezervaceModel::SCHVALENA && $r['datum'] <= $dnes;    // budoucí prohlídku zahájit nejde
             $r['muze_dokoncit'] = $id === RezervaceModel::PROBIHA;
@@ -163,6 +171,8 @@ class RezervaceController extends BaseController
         require ROOT . 'app/view/admin/rezervace.php';
     }
 
+    // provede akci z form
+    // přechod stavu e atomický UPDATE ... WHERE stav IN (...), takže dva kliknutí naráz neudělají nesmysl
     private function zpracujAkci(RezervaceModel $model, array $user, bool $jeSpravce): void
     {
         $id = (int) ($_POST['id'] ?? 0);
@@ -203,6 +213,7 @@ class RezervaceController extends BaseController
         }
     }
 
+    // doplní hotové texty pro šablonu
     private function doplnZobrazeni(array &$r): void
     {
         $r['datum_cz'] = date('j. n. Y', strtotime($r['datum']));
@@ -210,6 +221,7 @@ class RezervaceController extends BaseController
         $r['barva'] = self::BARVY[(int) $r['id_stav']] ?? 'secondary';
     }
 
+    // zapíše zprávu do session a přesměruje zpět na stejný filtr
     private function presmeruj(?string $uspech, ?string $chyba = null): void
     {
         if ($uspech !== null) {

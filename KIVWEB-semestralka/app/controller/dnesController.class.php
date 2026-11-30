@@ -10,6 +10,7 @@ use App\Model\PeceModel;
 
 class DnesController extends BaseController
 {
+    // zobrazí dnešní péče; role brigádník a vyšší
     public function dnes(): void
     {
         $this->vyzadatRoli(['superadmin', 'admin', 'zamestnanec', 'brigadnik']);

@@ -1,4 +1,8 @@
 <?php
+/*
+ * View - přihlašovací form
+ * pole se jmenují user[login] a user[heslo]
+ */
 if (!defined('ROOT')) {
     header('Location: ../../index.php?page=login');
     exit;

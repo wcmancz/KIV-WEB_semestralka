@@ -1,4 +1,8 @@
 <?php
+/*
+ * View - detail zvířete
+ * od ZvireController: $zvire, $problemy/$otevrene/$vyresene ...
+ */
 if (!defined('ROOT')) {
     header('Location: ../../index.php');
     exit;

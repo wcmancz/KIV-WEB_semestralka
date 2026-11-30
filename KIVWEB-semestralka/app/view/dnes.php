@@ -1,4 +1,8 @@
 <?php
+/*
+ * View - dnešní péče po pavilonech
+ * na úzkých displejích se řádky tabulky mění na karty (CSS třída table-karty + atributy data-label
+ */
 if (!defined('ROOT')) {
     header('Location: ../../index.php?page=dnes');
     exit;

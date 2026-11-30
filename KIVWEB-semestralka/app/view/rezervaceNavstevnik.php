@@ -1,4 +1,8 @@
 <?php
+/*
+ * view - správa rezervací pro zaměstnance: filtr období a stavu, tlačítka podle toho co smí daná role a stav
+ * zamítnutí se potvrzuje s povinným důvodem
+ */
 if (!defined('ROOT')) {
     header('Location: ../../index.php?page=rezervace');
     exit;

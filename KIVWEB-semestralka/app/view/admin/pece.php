@@ -1,4 +1,10 @@
 <?php
+/*
+ * View - správa péče
+ * admin: formulář přidělení + filtry + tabulka
+ * ostatní jen jejich péče
+ * tabulka se načítá přes AJAX
+ */
 if (!defined('ROOT')) {
     header('Location: ../../../index.php?page=admin');
     exit;
@@ -287,6 +293,7 @@ if (!defined('ROOT')) {
 </main>
 
 <script>
+    // AJAX. odeslání filtru, kliknutí na řazení a stránkování stáhne novou verzi
     (function () {
         var sekce = document.getElementById('pridelena-pece-sekce');
         var zpravy = document.getElementById('zpravy');

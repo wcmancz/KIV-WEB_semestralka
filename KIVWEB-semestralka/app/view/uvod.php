@@ -1,4 +1,7 @@
 <?php
+/*
+ * View - úvodní stránka: pavilony se zvířaty. Přihlášený návštěvník vidí nejbližší rezervaci, zaměstnanec žlutě zvýrazněná zvířata o která se má starat a počty problémů
+ */
 if (!defined('ROOT')) {
     header('Location: ../../index.php');
     exit;

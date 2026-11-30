@@ -1,4 +1,7 @@
 <?php
+/*
+ * View - správa zvířat: formulář přidání/úpravy a tabulky s hledáním, filtrem pavilonu, řazením a stránkováním
+ */
 if (!defined('ROOT')) {
     header('Location: ../../../index.php?page=zvirata');
     exit;
