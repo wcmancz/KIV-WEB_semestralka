@@ -18,7 +18,7 @@ class UzivatelModel
     public function podleLoginuNeboEmailu(string $identifikator): ?array
     {
         $radky = $this->db->select(
-            'SELECT u.id_uzivatele, u.jmeno, u.prijmeni, u.heslo, r.role_zam
+            'SELECT u.id_uzivatele, u.jmeno, u.prijmeni, u.heslo, u.blokovany, r.role_zam
              FROM uzivatele u JOIN role_zam r ON r.id_role = u.id_role
              WHERE u.login = :login OR u.email = :email
              LIMIT 1',
@@ -53,11 +53,10 @@ class UzivatelModel
         );
     }
 
-    /** Aktuální role přihlášeného uživatele (kontrola při každém požadavku), nebo null, když účet už neexistuje. */
     public function stav(int $id): ?array
     {
         $radky = $this->db->select(
-            'SELECT r.role_zam FROM uzivatele u JOIN role_zam r ON r.id_role = u.id_role WHERE u.id_uzivatele = :id',
+            'SELECT r.role_zam, u.blokovany FROM uzivatele u JOIN role_zam r ON r.id_role = u.id_role WHERE u.id_uzivatele = :id',
             [':id' => $id]
         );
         return $radky[0] ?? null;
@@ -69,7 +68,7 @@ class UzivatelModel
         return $this->db->select('SELECT id_role, role_zam FROM role_zam ORDER BY id_role');
     }
 
-    private const VYBER = 'SELECT u.id_uzivatele, u.jmeno, u.prijmeni, u.login, u.email, u.id_role, u.vytvoreno, r.role_zam,
+    private const VYBER = 'SELECT u.id_uzivatele, u.jmeno, u.prijmeni, u.login, u.email, u.id_role, u.blokovany, u.vytvoreno, r.role_zam,
                     (SELECT COUNT(*) FROM pece pe WHERE pe.ID_zamestnance = u.id_uzivatele) AS pocet_pece
              FROM uzivatele u JOIN role_zam r ON r.id_role = u.id_role';
 
@@ -94,6 +93,11 @@ class UzivatelModel
     public function zmenRoli(int $id, int $idRole): void
     {
         $this->db->execute('UPDATE uzivatele SET id_role = :role WHERE id_uzivatele = :id', [':role' => $idRole, ':id' => $id]);
+    }
+
+    public function nastavBlokovani(int $id, bool $blokovany): void
+    {
+        $this->db->execute('UPDATE uzivatele SET blokovany = :b WHERE id_uzivatele = :id', [':b' => $blokovany ? 1 : 0, ':id' => $id]);
     }
 
     public function smazat(int $id): bool

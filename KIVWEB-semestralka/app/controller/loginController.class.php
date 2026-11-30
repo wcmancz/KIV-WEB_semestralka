@@ -9,6 +9,9 @@ use App\Model\UzivatelModel;
 
 class LoginController extends BaseController
 {
+    private bool $zablokovan = false;   // heslo bylo správné, ale účet je zablokovaný
+
+    /** Obslouží index.php?page=login (zobrazení formuláře i jeho zpracování). */
     public function login(): void
     {
         // Přihlášený uživatel se přihlašovat nemusí.
@@ -17,6 +20,7 @@ class LoginController extends BaseController
             exit;
         }
 
+        // Tyto proměnné uvidí šablona (viz require na konci metody).
         $chyba = $_SESSION['flash_chyba'] ?? '';   // např. „Váš účet už neexistuje.“ po smazání účtu
         unset($_SESSION['flash_chyba']);
         $login = '';             // co uživatel napsal do prvního políčka: login nebo e-mail (vrací se do formuláře při chybě)
@@ -43,7 +47,7 @@ class LoginController extends BaseController
             }
             // Stejná chyba pro špatné jméno i špatné heslo.
             $chyba = $tokenOk
-                ? 'Přihlašovací údaje nejsou správné'
+                ? ($this->zablokovan ? 'Váš účet je zablokovaný. Obraťte se na správce.' : 'Přihlašovací údaje nejsou správné')
                 : 'Platnost formuláře vypršela. Zkuste prosím znovu';
         }
 
@@ -75,6 +79,10 @@ class LoginController extends BaseController
         $u = (new UzivatelModel())->podleLoginuNeboEmailu($identifikator);   // dotaz provede MODEL
         // password_verify porovná heslo s hashem z databáze (heslo se neukládá jako text)
         if ($u && $u['heslo'] && password_verify($heslo, $u['heslo'])) {
+            if ((int) $u['blokovany'] === 1) {          // zablokovaný se nepřihlásí (to se prozradí až po správném hesle)
+                $this->zablokovan = true;
+                return null;
+            }
             return [
                 'id'    => (int) $u['id_uzivatele'],
                 'jmeno' => trim($u['jmeno'] . ' ' . ($u['prijmeni'] ?? '')),

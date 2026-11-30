@@ -25,6 +25,7 @@ if (!defined('ROOT')) {
         <?= $jeSuperadmin ? 'Jako superadmin můžete spravovat i administrátory.' : 'Administrátory smí upravit jen superadmin.' ?>
     </p>
 
+    <?php /* Zprávy po provedené akci (zelená = povedlo se, červená = nepovedlo se). */ ?>
     <?php if ($uspech): ?>
         <div class="alert alert-success" role="alert"><?= htmlspecialchars($uspech) ?></div>
     <?php endif; ?>
@@ -32,6 +33,7 @@ if (!defined('ROOT')) {
         <div class="alert alert-danger" role="alert"><?= htmlspecialchars($chybaAkce) ?></div>
     <?php endif; ?>
 
+    <?php /* Nový zaměstnanec: formulář je sbalený a otevře se sám, když se po odeslání zobrazí chyby. */ ?>
     <details class="mb-4"<?= $chybyZam ? ' open' : '' ?>>
         <summary class="btn btn-primary mb-3"><i class="fa-solid fa-user-plus me-1"></i>Nový zaměstnanec</summary>
         <form method="post" action="index.php?page=uzivatele" class="card shadow-sm mb-4" novalidate>
@@ -148,9 +150,10 @@ if (!defined('ROOT')) {
 
                 <?php foreach ($uzivatele as $u): ?>
                     <?php $jmeno = trim($u['jmeno'] . ' ' . ($u['prijmeni'] ?? '')); ?>
-                    <tr>
+                    <tr<?= (int) $u['blokovany'] === 1 ? ' class="row-ended"' : '' ?>>
                         <td class="lh-sm">
                             <span class="fw-semibold"><?= htmlspecialchars($jmeno) ?></span>
+                            <?php if ((int) $u['blokovany'] === 1): ?><span class="badge text-bg-danger ms-1">Zablokován</span><?php endif; ?>
                             <small class="d-block text-body-secondary"><?= htmlspecialchars($u['login']) ?> · <?= htmlspecialchars($u['email']) ?></small>
                         </td>
 
@@ -173,6 +176,19 @@ if (!defined('ROOT')) {
                         </td>
 
                         <td class="cell-actions text-end text-nowrap">
+                            <?php $blok = (int) $u['blokovany'] === 1; ?>
+                            <?php if ($u['duvod'] === null): ?>
+                                <form method="post" action="<?= htmlspecialchars($akceUrl) ?>" class="d-inline">
+                                    <input type="hidden" name="csrf" value="<?= htmlspecialchars($csrf) ?>">
+                                    <input type="hidden" name="akce" value="<?= $blok ? 'odblokovat' : 'zablokovat' ?>">
+                                    <input type="hidden" name="id" value="<?= (int) $u['id_uzivatele'] ?>">
+                                    <button type="submit" class="btn btn-sm <?= $blok ? 'btn-outline-success' : 'btn-outline-warning' ?>" title="<?= $blok ? 'Odblokovat účet' : 'Zablokovat účet' ?>"><i class="fa-solid <?= $blok ? 'fa-lock-open' : 'fa-ban' ?>"></i></button>
+                                </form>
+                            <?php else: ?>
+                                <span title="<?= htmlspecialchars($u['duvod']) ?>">
+                                    <button type="button" class="btn btn-sm btn-outline-secondary" disabled><i class="fa-solid fa-lock"></i></button>
+                                </span>
+                            <?php endif; ?>
                             <?php if ($u['duvod_smazat'] === null): ?>
                                 <form method="post" action="<?= htmlspecialchars($akceUrl) ?>" class="d-inline"
                                       onsubmit="return confirm('Opravdu smazat účet <?= htmlspecialchars(addslashes($jmeno), ENT_QUOTES) ?>? Nelze to vrátit.');">

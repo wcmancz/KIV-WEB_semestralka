@@ -68,7 +68,7 @@ if (!defined('ROOT')) {
 
                 <div class="row g-4">
                     <div class="col-lg-4">
-                        <h3 class="h6 text-uppercase text-body-secondary mb-2">1 · Zaměstnanec</h3>
+                        <h3 class="h6 text-uppercase text-body-secondary mb-2">1 · Zaměstnanec <span class="fw-normal text-lowercase">(počet péčí)</span></h3>
                         <div class="list-group list-pick">
                             <?php foreach ($zamestnanci as $zam): ?>
                                 <label class="list-group-item d-flex align-items-center gap-2">

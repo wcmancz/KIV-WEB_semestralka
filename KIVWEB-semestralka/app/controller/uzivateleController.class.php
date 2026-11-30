@@ -1,11 +1,5 @@
 <?php
-/*
- * Správa uživatelů (jen admin a superadmin): vytvoření zaměstnance, změna role a smazání účtu.
- * Pravidla (server je vynucuje vždy, tlačítka ve view jsou jen pohodlí):
- *   - nikdo nemůže upravit sám sebe a superadmina nelze upravit vůbec,
- *   - admina smí upravit jen superadmin,
- *   - admin přiděluje role zaměstnanec, brigádník a návštěvník; superadmin přidělí i roli admin.
- */
+
 namespace App\Controller;
 
 use App\Core\BaseController;
@@ -68,7 +62,7 @@ class UzivateleController extends BaseController
         $cil = $model->podleId($id);
         $akce = $_POST['akce'] ?? '';
 
-        if (!in_array($akce, ['zmenit_roli', 'smazat'], true)) {
+        if (!in_array($akce, ['zmenit_roli', 'smazat', 'zablokovat', 'odblokovat'], true)) {
             http_response_code(400);
             exit('Neznámá akce');
         }
@@ -90,6 +84,10 @@ class UzivateleController extends BaseController
                     $model->zmenRoli($id, $novaRole);
                     $uspech = $jmeno . ' má nově roli ' . $nazev . '.';
                 }
+            } elseif ($akce === 'zablokovat' || $akce === 'odblokovat') {
+                $blok = $akce === 'zablokovat';
+                $model->nastavBlokovani($id, $blok);
+                $uspech = $blok ? 'Účet ' . $jmeno . ' byl zablokován.' : 'Účet ' . $jmeno . ' byl odblokován.';
             } else {   // smazat
                 if ((int) $cil['pocet_pece'] > 0) {
                     $chyba = 'Má přidělenou péči (' . (int) $cil['pocet_pece'] . '). Nejdřív ji smažte ve správě péče.';

@@ -7,10 +7,6 @@ use App\Model\UzivatelModel;
 abstract class BaseController{
     private static bool $overeno = false;
 
-    /**
-     * Přihlášený uživatel ze session. Při prvním volání v požadavku se ověří v databázi:
-     * smazaný účet se odhlásí a změna role se projeví hned.
-     */
     protected function user(): ?array {
         if (!isset($_SESSION['user'])) {
             return null;
@@ -21,6 +17,12 @@ abstract class BaseController{
             if ($stav === null) {
                 unset($_SESSION['user']);
                 $_SESSION['flash_chyba'] = 'Váš účet už neexistuje.';
+                header('Location: index.php?page=login');
+                exit;
+            }
+            if ((int) $stav['blokovany'] === 1) {
+                unset($_SESSION['user']);
+                $_SESSION['flash_chyba'] = 'Váš účet byl zablokován. Obraťte se na správce.';
                 header('Location: index.php?page=login');
                 exit;
             }
