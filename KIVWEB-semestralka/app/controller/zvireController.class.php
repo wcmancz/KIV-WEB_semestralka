@@ -6,8 +6,14 @@ use App\Core\BaseController;
 use App\Model\ProblemModel;
 use App\Model\ZvireModel;
 
+/**
+ * Dvě stránky o zvířatech:
+ *  detail()  – index.php?page=zvire&id=...  detail zvířete, hlášení a řešení problémů (všichni zaměstnanci),
+ *  sprava()  – index.php?page=zvirata       přidání, úprava a odebrání zvířat (zaměstnanec a výš).
+ */
 class ZvireController extends BaseController
 {
+    /** Detail zvířete + akce pridat_problem (i brigádník) a vyresit_problem (brigádník ne). */
     public function detail(): void
     {
         $this->vyzadatRoli(['superadmin', 'admin', 'zamestnanec', 'brigadnik']);
@@ -44,10 +50,27 @@ class ZvireController extends BaseController
                             $this->presmerujNaDetail($id, null, 'U typu „Ostatní“ popište problém (1 až 255 znaků).');
                         }
                     }
+                    // Stejný otevřený problém se nehlásí dvakrát.
                     if ($problemy->existujeOtevreny($id, $typ, $popis)) {
                         $this->presmerujNaDetail($id, null, 'Tento problém už je u zvířete nahlášen a zatím není vyřešený.');
                     }
-                    $problemy->pridat($id, $typ, (int) $user['id'], $popis);
+                    // Volitelná fotka k problému: nejdřív se zkontroluje, teprve pak uloží na disk.
+                    $foto = null;
+                    $chybaFoto = null;
+                    if (self::bylaVybranaFotka()) {
+                        $foto = $this->ulozFotku($chybaFoto);
+                        if ($foto === null) {
+                            $this->presmerujNaDetail($id, null, $chybaFoto);
+                        }
+                    }
+                    try {
+                        $problemy->pridat($id, $typ, (int) $user['id'], $popis, $foto);
+                    } catch (\Throwable $e) {
+                        if ($foto !== null) {
+                            @unlink(ROOT . self::SLOZKA_FOTEK . $foto);   // zápis do databáze selhal: soubor nenecháváme ležet
+                        }
+                        throw $e;
+                    }
                     $this->presmerujNaDetail($id, 'Problém byl nahlášen.');
                     break;
 
@@ -67,14 +90,72 @@ class ZvireController extends BaseController
         $otevrene = $problemy->otevrene($id);
         $vyresene = $problemy->vyresene($id);
 
+        // Brigádník problém jen nahlásí; vyřešit ho smí zaměstnanec a výš.
         $muzeVyresit = $user['role'] !== 'brigadnik';
 
         $csrf = $this->csrfToken();
+        // Odkaz „Zpět“ vede tam, odkud uživatel přišel (správa péče, zvířata, dnes, statistiky).
         [$zpetUrl, $zpetText, $aktivni] = $this->kamZpet();
         require ROOT . 'app/view/zvire.php';
     }
 
+    // Složka pro nahrané fotky problémů (relativně ke kořeni projektu) a pravidla pro upload.
+    public const SLOZKA_FOTEK = 'uploads/problemy/';
+    private const FOTO_MAX_BAJTU = 5 * 1024 * 1024;                                              // 5 MB
+    private const FOTO_TYPY = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'];   // povolené MIME typy => přípona
+
+    /** Odeslal uživatel nějaký soubor? (pole je v $_FILES vždy, i když nic nevybral – pak má chybu UPLOAD_ERR_NO_FILE) */
+    private static function bylaVybranaFotka(): bool
+    {
+        return isset($_FILES['foto']) && ($_FILES['foto']['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE;
+    }
+
+    /**
+     * Zkontroluje a uloží nahranou fotku. Vrací název uloženého souboru, nebo null a v $chyba text chyby.
+     * Kontroly: úspěšný upload, velikost, skutečný obsah je obrázek (typ se zjišťuje z obsahu souboru, ne z názvu ani z hlavičky
+     * od prohlížeče, které jdou podvrhnout), povolený formát. Soubor dostane náhodný název, původní se nepoužije vůbec.
+     */
+    private function ulozFotku(?string &$chyba): ?string
+    {
+        $f = $_FILES['foto'];
+        if (!is_array($f) || is_array($f['error'] ?? null)) {
+            $chyba = 'Fotku se nepodařilo nahrát.';
+            return null;
+        }
+        if ($f['error'] === UPLOAD_ERR_INI_SIZE || $f['error'] === UPLOAD_ERR_FORM_SIZE) {
+            $chyba = 'Fotka je příliš velká (nejvýše 5 MB).';
+            return null;
+        }
+        if ($f['error'] !== UPLOAD_ERR_OK || !is_uploaded_file($f['tmp_name'])) {
+            $chyba = 'Fotku se nepodařilo nahrát.';
+            return null;
+        }
+        if ($f['size'] > self::FOTO_MAX_BAJTU) {
+            $chyba = 'Fotka je příliš velká (nejvýše 5 MB).';
+            return null;
+        }
+        $info = @getimagesize($f['tmp_name']);              // false, pokud to není obrázek
+        $pripona = $info !== false ? (self::FOTO_TYPY[$info['mime']] ?? null) : null;
+        if ($pripona === null) {
+            $chyba = 'Povolené jsou jen obrázky JPG, PNG a WebP.';
+            return null;
+        }
+
+        $slozka = ROOT . self::SLOZKA_FOTEK;
+        if (!is_dir($slozka) && !mkdir($slozka, 0755, true) && !is_dir($slozka)) {
+            $chyba = 'Fotku se nepodařilo uložit.';
+            return null;
+        }
+        $nazev = bin2hex(random_bytes(16)) . '.' . $pripona;
+        if (!move_uploaded_file($f['tmp_name'], $slozka . $nazev)) {
+            $chyba = 'Fotku se nepodařilo uložit.';
+            return null;
+        }
+        return $nazev;
+    }
+
     /** Stránky, ze kterých se na detail chodí, a text odkazu „zpět“ pro každou z nich. */
+    // Povolené zdrojové stránky: klíč = ?page=, hodnota = [text odkazu, aktivní položka navbaru].
     private const ODKUD = [
         'admin'      => ['Zpět na správu péče', 'sprava'],
         'zvirata'    => ['Zpět na zvířata', 'zvirata'],
@@ -82,6 +163,11 @@ class ZvireController extends BaseController
         'statistiky' => ['Zpět na statistiky', 'statistiky'],
     ];
 
+    /**
+     * Zjistí, kam má vést „Zpět“. Při otevření detailu (GET) se podívá na Referer: pokud je z našeho webu a z povolené stránky, uloží
+     * celý odkaz (s filtrem a stránkou) do session. Po odeslání formuláře na detailu (POST) se zapamatovaná adresa jen znovu použije.
+     * Vrací [adresa, text, klíč aktivní položky menu]; jinak výchozí návrat na přehled.
+     */
     private function kamZpet(): array
     {
         $vychozi = ['index.php', 'Zpět na přehled', 'prehled'];
@@ -115,6 +201,7 @@ class ZvireController extends BaseController
         return $vychozi;
     }
 
+    /** Zpráva do session a přesměrování zpět na detail zvířete. */
     private function presmerujNaDetail(int $id, ?string $uspech = null, ?string $chyba = null): void
     {
         if ($uspech !== null) {
@@ -127,6 +214,7 @@ class ZvireController extends BaseController
         exit;
     }
 
+    /** Správa zvířat: hledání, filtr pavilonu, řazení, stránkování po 10 a formulář pro přidání/úpravu. */
     public function sprava(): void
     {
         $this->vyzadatRoli(['superadmin', 'admin', 'zamestnanec']);
@@ -145,10 +233,12 @@ class ZvireController extends BaseController
         }
         [$razeni, $smer] = $this->razeniZAdresy(ZvireModel::RAZENI);
         $strana = max(1, (int) (is_string($_GET['strana'] ?? null) ? $_GET['strana'] : 1));
+        // Všechno, co určuje aktuální pohled; předává se dál, aby po akci uživatel zůstal na stejném místě.
         $stav = ['q' => $q, 'pavilon' => $idPavilonuFiltr, 'razeni' => $razeni, 'smer' => $smer, 'strana' => $strana];
 
         $chyby = [];
         $old = ['jmeno' => '', 'pavilon' => 0, 'potrava' => 0];
+        // ID upravovaného zvířete (0 = formulář přidává nové).
         $upravovane = 0;     // ID zvířete, které se právě upravuje (0 = formulář přidává nové)
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -164,6 +254,7 @@ class ZvireController extends BaseController
                     'pavilon' => (int) ($_POST['pavilon'] ?? 0),
                     'potrava' => (int) ($_POST['potrava'] ?? 0),     // 0 = neuvedeno
                 ];
+                // Server ověří, že pavilon a potrava opravdu existují (hodnoty z formuláře se nedají věřit).
                 $chyby = $this->zkontroluj($old, $pavilony, $potravy);
                 if ($akce === 'upravit_zvire' && $model->proUpravu($upravovane) === null) {
                     $chyby['id'] = 'Upravované zvíře už neexistuje.';
@@ -204,6 +295,7 @@ class ZvireController extends BaseController
 
         $seznam = $model->hledat($q, $idPavilonuFiltr, $razeni, $smer, $naStranu, $str['offset']);
         foreach ($seznam as &$z) {
+            // Zvíře s přidělenou péčí odebrat nejde; šablona pak tlačítko zamkne a ukáže důvod.
             $z['duvod'] = $this->nelzeOdebrat($z);
         }
         unset($z);
@@ -224,6 +316,7 @@ class ZvireController extends BaseController
         require ROOT . 'app/view/admin/zvirata.php';
     }
 
+    /** Smazání zvířete: nejdřív kontrola (existuje, nemá péči), pak DELETE; cizí klíč v databázi je druhá pojistka. */
     private function odeber(ZvireModel $model, int $id, array $stav): void
     {
         $cil = $model->podleId($id);
@@ -242,6 +335,7 @@ class ZvireController extends BaseController
         $this->presmerujNaSpravu($chyba === null ? 'Zvíře „' . $cil['jmeno_zvirete'] . '“ bylo odebráno.' : null, $chyba, $stav);
     }
 
+    /** Důvod, proč zvíře nejde odebrat (má péči), nebo null. */
     private function nelzeOdebrat(array $z): ?string
     {
         if ((int) $z['pocet_pece'] > 0) {
@@ -250,6 +344,7 @@ class ZvireController extends BaseController
         return null;
     }
 
+    /** Zpráva do session a přesměrování na stejný pohled správy. */
     private function presmerujNaSpravu(?string $uspech, ?string $chyba, array $stav): void
     {
         if ($chyba === null) {
@@ -272,6 +367,7 @@ class ZvireController extends BaseController
         return 'index.php?' . http_build_query($params);
     }
 
+    /** Validace formuláře zvířete: název 1–50 znaků, existující pavilon, potrava volitelná. */
     private function zkontroluj(array $d, array $pavilony, array $potravy): array
     {
         $chyby = [];

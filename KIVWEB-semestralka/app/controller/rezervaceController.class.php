@@ -90,7 +90,7 @@ class RezervaceController extends BaseController
         $kapacita = RezervaceModel::KAPACITA;
         $csrf = $this->csrfToken();
 
-        require ROOT . 'app/view/rezervaceNavstevnik.php';
+        require ROOT . 'app/view/rezervacenavstevnik.php';
     }
 
     // validace form: platné datum od zítřka do limitu dopředu, čas z nabízených složů, počet osob a volná kapacita

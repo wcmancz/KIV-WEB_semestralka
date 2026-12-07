@@ -136,4 +136,47 @@ class UzivatelModel
     {
         return $this->db->execute('DELETE FROM uzivatele WHERE id_uzivatele = :id', [':id' => $id]) > 0;
     }
+
+    /** Je e-mail zabraný JINÝM uživatelem než $idUzivatele? (kontrola při úpravě údajů) */
+    public function emailPouzivaJiny(string $email, int $idUzivatele): bool
+    {
+        return $this->db->select(
+                'SELECT 1 FROM uzivatele WHERE email = :email AND id_uzivatele <> :id LIMIT 1',
+                [':email' => $email, ':id' => $idUzivatele]
+            ) !== [];
+    }
+
+    /** Je login zabraný JINÝM uživatelem než $idUzivatele? */
+    public function loginPouzivaJiny(string $login, int $idUzivatele): bool
+    {
+        return $this->db->select(
+                'SELECT 1 FROM uzivatele WHERE login = :login AND id_uzivatele <> :id LIMIT 1',
+                [':login' => $login, ':id' => $idUzivatele]
+            ) !== [];
+    }
+
+    /** Přepíše jméno, příjmení a e-mail. Login se mění jen když je zadaný (ho smí měnit jen admin). */
+    public function upravitUdaje(int $id, string $jmeno, ?string $prijmeni, string $email, ?string $login = null): void
+    {
+        $sql = 'UPDATE uzivatele SET jmeno = :jmeno, prijmeni = :prijmeni, email = :email';
+        $params = [':jmeno' => $jmeno, ':prijmeni' => $prijmeni, ':email' => $email, ':id' => $id];
+        if ($login !== null) {
+            $sql .= ', login = :login';
+            $params[':login'] = $login;
+        }
+        $this->db->execute($sql . ' WHERE id_uzivatele = :id', $params);
+    }
+
+    /** Hash hesla uživatele (pro ověření starého hesla při změně), nebo null. */
+    public function hesloHash(int $id): ?string
+    {
+        $r = $this->db->select('SELECT heslo FROM uzivatele WHERE id_uzivatele = :id', [':id' => $id]);
+        return $r[0]['heslo'] ?? null;
+    }
+
+    /** Uloží nové heslo; předává se už zahashované (password_hash). */
+    public function zmenHeslo(int $id, string $hash): void
+    {
+        $this->db->execute('UPDATE uzivatele SET heslo = :h WHERE id_uzivatele = :id', [':h' => $hash, ':id' => $id]);
+    }
 }

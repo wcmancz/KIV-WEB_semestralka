@@ -16,7 +16,7 @@ $cz = fn(?string $d): string => $d ? date('j. n. Y H:i', strtotime($d)) : '';
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title><?= htmlspecialchars($zvire['jmeno_zvirete']) ?> - Zoo</title>
+    <title><?= htmlspecialchars($zvire['jmeno_zvirete']) ?> – Zoo</title>
     <link rel="stylesheet" href="assets/vendor/bootstrap/css/bootstrap.min.css">
     <link rel="stylesheet" href="assets/vendor/fontawesome/css/all.min.css">
     <link rel="stylesheet" href="assets/css/style.css">
@@ -49,6 +49,9 @@ $cz = fn(?string $d): string => $d ? date('j. n. Y H:i', strtotime($d)) : '';
                 <li class="list-group-item d-flex flex-wrap justify-content-between align-items-center gap-2">
                     <div>
                         <span class="fw-semibold"><?= htmlspecialchars($p['nazev']) ?></span><?= $p['popis'] !== null && $p['popis'] !== '' ? ': ' . htmlspecialchars($p['popis']) : '' ?>
+                        <?php if (!empty($p['foto'])): ?>
+                            <a href="uploads/problemy/<?= rawurlencode($p['foto']) ?>" target="_blank" rel="noopener"><img src="uploads/problemy/<?= rawurlencode($p['foto']) ?>" alt="Fotka problému" class="problem-foto img-thumbnail mt-1" loading="lazy"></a>
+                        <?php endif; ?>
                         <small class="d-block text-body-secondary">
                             Nahlásil(a) <?= $p['jmeno'] !== null ? htmlspecialchars($p['jmeno'] . ' ' . $p['prijmeni']) : 'bývalý zaměstnanec' ?>
                             · <?= htmlspecialchars($cz($p['nahlaseno'])) ?>
@@ -69,7 +72,7 @@ $cz = fn(?string $d): string => $d ? date('j. n. Y H:i', strtotime($d)) : '';
             <?php endif; ?>
         </ul>
         <div class="card-body border-top">
-            <form method="post" action="index.php?page=zvire&amp;id=<?= (int) $zvire['id_zvirata'] ?>" class="row g-2 align-items-end">
+            <form method="post" enctype="multipart/form-data" action="index.php?page=zvire&amp;id=<?= (int) $zvire['id_zvirata'] ?>" class="row g-2 align-items-end">
                 <input type="hidden" name="csrf" value="<?= htmlspecialchars($csrf) ?>">
                 <input type="hidden" name="akce" value="pridat_problem">
                 <div class="col-sm">
@@ -85,6 +88,11 @@ $cz = fn(?string $d): string => $d ? date('j. n. Y H:i', strtotime($d)) : '';
                     <label for="popis" class="form-label mb-1">Popište problém</label>
                     <input type="text" class="form-control" id="popis" name="popis" maxlength="255" placeholder="Co se děje?">
                 </div>
+                <div class="col-12">
+                    <label for="foto" class="form-label mb-1">Fotka (nepovinná)</label>
+                    <input type="file" class="form-control" id="foto" name="foto" accept="image/jpeg,image/png,image/webp">
+                    <div class="form-text">JPG, PNG nebo WebP, nejvýše 5 MB.</div>
+                </div>
                 <div class="col-sm-auto">
                     <button type="submit" class="btn btn-primary">Nahlásit</button>
                 </div>
@@ -93,7 +101,7 @@ $cz = fn(?string $d): string => $d ? date('j. n. Y H:i', strtotime($d)) : '';
                 <p class="small text-body-secondary mt-3 mb-1">Naposledy vyřešeno:</p>
                 <ul class="small text-body-secondary mb-0">
                     <?php foreach ($vyresene as $p): ?>
-                        <li><?= htmlspecialchars($p['nazev']) ?><?= $p['popis'] !== null && $p['popis'] !== '' ? ': ' . htmlspecialchars($p['popis']) : '' ?> (vyřešeno <?= htmlspecialchars($cz($p['vyreseno'])) ?>)</li>
+                        <li><?= htmlspecialchars($p['nazev']) ?><?= $p['popis'] !== null && $p['popis'] !== '' ? ': ' . htmlspecialchars($p['popis']) : '' ?><?= !empty($p['foto']) ? ' <a href="uploads/problemy/' . rawurlencode($p['foto']) . '" target="_blank" rel="noopener"><i class="fa-solid fa-image" title="Fotka"></i></a>' : '' ?> (vyřešeno <?= htmlspecialchars($cz($p['vyreseno'])) ?>)</li>
                     <?php endforeach; ?>
                 </ul>
             <?php endif; ?>

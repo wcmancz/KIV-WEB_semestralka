@@ -90,6 +90,36 @@ abstract class BaseController{
         $this->vyzadatRoli(['admin', 'superadmin']);
     }
 
+    /**
+     * Společná validace osobních údajů (profil i úprava adminem). $d = jmeno, prijmeni, email a případně login.
+     * $loginSeKontroluje = true jen když se login mění (admin). Vrací pole chyb podle políček; e-mail a login musí být unikátní
+     * mezi ostatními uživateli.
+     */
+    protected function chybyUdaju(array $d, int $idUzivatele, bool $loginSeKontroluje, bool $prijmeniPovinne): array {
+        $chyby = [];
+        $model = new UzivatelModel();
+
+        if ($d['jmeno'] === '' || mb_strlen($d['jmeno']) > 50) {
+            $chyby['jmeno'] = 'Jméno musí mít 1 až 50 znaků.';
+        }
+        if (mb_strlen($d['prijmeni']) > 50 || ($prijmeniPovinne && $d['prijmeni'] === '')) {
+            $chyby['prijmeni'] = $prijmeniPovinne ? 'Příjmení musí mít 1 až 50 znaků.' : 'Příjmení smí mít nejvýše 50 znaků.';
+        }
+        if ($d['email'] === '' || mb_strlen($d['email']) > 100 || !filter_var($d['email'], FILTER_VALIDATE_EMAIL)) {
+            $chyby['email'] = 'Zadejte platný e-mail (nejvýše 100 znaků).';
+        } elseif ($model->emailPouzivaJiny($d['email'], $idUzivatele)) {
+            $chyby['email'] = 'Tento e-mail už používá jiný účet.';
+        }
+        if ($loginSeKontroluje) {
+            if (!preg_match('/^[A-Za-z0-9._-]{3,50}$/', $d['login'])) {
+                $chyby['login'] = 'Přihlašovací jméno má mít 3 až 50 znaků (písmena bez diakritiky, čísla, tečka, pomlčka a podtržítko).';
+            } elseif ($model->loginPouzivaJiny($d['login'], $idUzivatele)) {
+                $chyby['login'] = 'Toto přihlašovací jméno je už obsazené.';
+            }
+        }
+        return $chyby;
+    }
+
     // řazení z adresy: sloupec vezme jen z $povolene, směr je asc nebo dsc
     // vrací sloubec nebo ''
     protected function razeniZAdresy(array $povolene): array {

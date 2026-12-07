@@ -25,7 +25,7 @@ if (!defined('ROOT')) {
 <main class="container py-4 flex-grow-1">
     <h1 class="mb-2">Uživatelé</h1>
     <p class="text-body-secondary">
-        Určujte role a mažte účty.
+        Upravujte údaje, určujte role, blokujte a mažte účty. Své vlastní údaje změníte v „Mém profilu“ (klik na jméno v menu).
         <?= $jeSuperadmin ? 'Jako superadmin můžete spravovat i administrátory.' : 'Administrátory smí upravit jen superadmin.' ?>
     </p>
 
@@ -115,6 +115,39 @@ if (!defined('ROOT')) {
         </form>
     </details>
 
+    <?php /* Úprava údajů jiného uživatele: panel nad tabulkou (stejně široký jako ona), otevře se tužkou v řádku a pole se vyplní z data-atributů. */ ?>
+    <form method="post" action="<?= htmlspecialchars($akceUrl) ?>" class="card shadow-sm mb-4 d-none" id="panel-uprava" novalidate>
+        <input type="hidden" name="csrf" value="<?= htmlspecialchars($csrf) ?>">
+        <input type="hidden" name="akce" value="upravit_udaje">
+        <input type="hidden" name="id" id="uprava-id" value="">
+        <div class="card-header"><h2 class="h5 mb-0"><i class="fa-solid fa-pen me-2"></i>Upravit údaje uživatele</h2></div>
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-sm-6">
+                    <label for="uprava-jmeno" class="form-label">Jméno</label>
+                    <input type="text" class="form-control" id="uprava-jmeno" name="jmeno" maxlength="50" required>
+                </div>
+                <div class="col-sm-6">
+                    <label for="uprava-prijmeni" class="form-label">Příjmení</label>
+                    <input type="text" class="form-control" id="uprava-prijmeni" name="prijmeni" maxlength="50">
+                </div>
+                <div class="col-sm-6">
+                    <label for="uprava-email" class="form-label">E-mail</label>
+                    <input type="email" class="form-control" id="uprava-email" name="email" maxlength="100" required>
+                </div>
+                <div class="col-sm-6">
+                    <label for="uprava-login" class="form-label">Přihlašovací jméno</label>
+                    <input type="text" class="form-control" id="uprava-login" name="login" maxlength="50" pattern="[A-Za-z0-9._\-]{3,50}" required>
+                    <div class="form-text">Písmena bez diakritiky, čísla, tečka, pomlčka a podtržítko (3 až 50 znaků).</div>
+                </div>
+            </div>
+        </div>
+        <div class="card-footer d-flex justify-content-end gap-2">
+            <button type="button" class="btn btn-outline-secondary" id="uprava-zavrit">Zrušit</button>
+            <button type="submit" class="btn btn-primary"><i class="fa-solid fa-floppy-disk me-1"></i>Uložit</button>
+        </div>
+    </form>
+
     <form method="get" action="index.php" class="card shadow-sm mb-3">
         <input type="hidden" name="page" value="uzivatele">
         <?php if ($razeni !== ''): ?>
@@ -186,6 +219,14 @@ if (!defined('ROOT')) {
                         <td class="cell-actions text-end text-nowrap">
                             <?php $blok = (int) $u['blokovany'] === 1; ?>
                             <?php if ($u['duvod'] === null): ?>
+                                <button type="button" class="btn btn-sm btn-outline-primary" title="Upravit údaje"
+                                        data-uprava data-id="<?= (int) $u['id_uzivatele'] ?>"
+                                        data-jmeno="<?= htmlspecialchars($u['jmeno']) ?>" data-prijmeni="<?= htmlspecialchars((string) ($u['prijmeni'] ?? '')) ?>"
+                                        data-email="<?= htmlspecialchars($u['email']) ?>" data-login="<?= htmlspecialchars($u['login']) ?>"><i class="fa-solid fa-pen"></i></button>
+                            <?php elseif ((int) $u['id_uzivatele'] === (int) $user['id']): ?>
+                                <a href="index.php?page=profil" class="btn btn-sm btn-outline-primary" title="Upravit v Mém profilu"><i class="fa-solid fa-user-pen"></i></a>
+                            <?php endif; ?>
+                            <?php if ($u['duvod'] === null): ?>
                                 <form method="post" action="<?= htmlspecialchars($akceUrl) ?>" class="d-inline">
                                     <input type="hidden" name="csrf" value="<?= htmlspecialchars($csrf) ?>">
                                     <input type="hidden" name="akce" value="<?= $blok ? 'odblokovat' : 'zablokovat' ?>">
@@ -220,6 +261,27 @@ if (!defined('ROOT')) {
 
     <?php require ROOT . 'app/view/components/strankovani.php'; ?>
 </main>
+
+
+<script>
+    (function () {
+        var panel = document.getElementById('panel-uprava');
+        if (!panel) { return; }
+        document.querySelectorAll('[data-uprava]').forEach(function (tlacitko) {
+            tlacitko.addEventListener('click', function () {
+                document.getElementById('uprava-id').value = tlacitko.dataset.id;
+                document.getElementById('uprava-jmeno').value = tlacitko.dataset.jmeno;
+                document.getElementById('uprava-prijmeni').value = tlacitko.dataset.prijmeni;
+                document.getElementById('uprava-email').value = tlacitko.dataset.email;
+                document.getElementById('uprava-login').value = tlacitko.dataset.login;
+                panel.classList.remove('d-none');
+                panel.scrollIntoView({behavior: 'smooth', block: 'center'});
+                document.getElementById('uprava-jmeno').focus();
+            });
+        });
+        document.getElementById('uprava-zavrit').addEventListener('click', function () { panel.classList.add('d-none'); });
+    })();
+</script>
 
 <?php require ROOT . 'app/view/components/footer.php'; ?>
 </body>

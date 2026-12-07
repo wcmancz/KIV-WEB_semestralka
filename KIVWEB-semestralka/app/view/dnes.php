@@ -27,7 +27,6 @@ if (!defined('ROOT')) {
     <div id="dnes-obsah">
         <p class="text-body-secondary">
             <?= htmlspecialchars($datum) ?> · celkem <?= (int) $celkem ?>, z toho vaše <?= (int) $moje ?>
-            · aktualizováno <span id="aktualizovano"><?= htmlspecialchars($aktualizovano) ?></span>
         </p>
 
         <?php if (!$pavilony): ?>
@@ -68,24 +67,6 @@ if (!defined('ROOT')) {
         <?php endforeach; ?>
     </div>
 </main>
-
-<script>
-    (function () {
-        var obsah = document.getElementById('dnes-obsah');
-        if (!obsah || !window.fetch || !window.DOMParser) { return; }
-
-        setInterval(function () {
-            if (document.hidden) { return; }
-            fetch(window.location.href, { credentials: 'same-origin' })
-                .then(function (odpoved) { return odpoved.ok ? odpoved.text() : Promise.reject(); })
-                .then(function (text) {
-                    var nove = new DOMParser().parseFromString(text, 'text/html').getElementById('dnes-obsah');
-                    if (nove) { obsah.innerHTML = nove.innerHTML; }
-                })
-                .catch(function () {  });
-        }, 60000);
-    })();
-</script>
 
 <?php require ROOT . 'app/view/components/footer.php'; ?>
 </body>

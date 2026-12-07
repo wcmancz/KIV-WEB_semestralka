@@ -22,6 +22,7 @@ use App\Controller\DnesController;
 use App\Controller\RezervaceController;
 use App\Controller\StatistikyController;
 use App\Controller\UzivateleController;
+use App\Controller\ProfilController;
 
 error_reporting(E_ALL);
 ini_set('display_errors', Config::DEBUG ? 1 : 0);
@@ -69,6 +70,9 @@ switch ($page) {
         break;
     case 'uzivatele':
         (new UzivateleController())->sprava();
+        break;
+    case 'profil':
+        (new ProfilController())->profil();
         break;
     case 'zvire':
         (new ZvireController())->detail();

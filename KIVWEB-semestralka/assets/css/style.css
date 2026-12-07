@@ -12,6 +12,7 @@
     --zoo-accent: #e0a526;
 }
 
+/* Tlačítka v barvě zoo (Bootstrap je jinak modré). */
 .btn-primary {
     --bs-btn-bg: #1f3a2b;
     --bs-btn-border-color: #1f3a2b;
@@ -32,6 +33,7 @@
     --bs-btn-active-border-color: #1f3a2b;
     --bs-btn-focus-shadow-rgb: 224, 165, 38;
 }
+/* Zvýraznění focusu žlutou, aby bylo vidět při ovládání klávesnicí. */
 .btn-check:focus-visible + .btn { box-shadow: 0 0 0 .25rem rgba(224, 165, 38, .45); }
 
 .form-control:focus, .form-select:focus, .form-check-input:focus {
@@ -40,18 +42,22 @@
 }
 .form-check-input:checked { background-color: #1f3a2b; border-color: #1f3a2b; }
 
+/* Navigace: logo ve žluté, aktivní položka menu jako světlá „pilulka“. */
 .navbar-brand { color: var(--zoo-accent) !important; font-weight: 700; letter-spacing: -.02em; font-size: 1.5rem; }
 .navbar .nav-link.active { background: rgba(255, 255, 255, .15); border-radius: 50rem; }
 .navbar .nav-link { padding-inline: .9rem; }
 
+/* Velký nápis (např. na přihlášení). */
 .brand { color: var(--zoo-accent); font-weight: 700; font-size: 2.5rem; letter-spacing: -.03em; }
 
+/* Kulaté iniciály zaměstnance v tabulkách. */
 .avatar {
     flex: none; display: inline-flex; align-items: center; justify-content: center;
     width: 2.25rem; height: 2.25rem; border-radius: 50%;
     font-size: .8rem; font-weight: 700; background: #dfe9d8; color: #1f3a2b;
 }
 
+/* Seznam zvířat s checkboxy při přidělování péče: vybraná položka se podbarví (selektor :has() podle zaškrtnutého inputu). */
 .list-pick .list-group-item { cursor: pointer; }
 .list-pick .list-group-item:has(input:checked) {
     background: var(--bs-primary); border-color: var(--bs-primary); color: #fff;
@@ -60,15 +66,19 @@
 .list-pick .list-group-item:has(input:focus-visible) { outline: 3px solid var(--zoo-accent); outline-offset: -3px; }
 
 
+/* Ukončené záznamy péče jsou zesvětlené, tlačítka v posledním sloupci zůstávají čitelná. */
 .row-ended > * { opacity: .55; }
 .row-ended > .cell-actions { opacity: 1; }
 .table > :not(caption) > * > * { padding-block: .8rem; }
 
+/* Vodorovné posouvání tabulky na úzkém displeji (tam, kde se nepoužívají karty). */
 .table-responsive { position: relative; }
 
+/* Dnešní přehled: pevné sloupce jen na větší obrazovce, na telefonu se řádky mění na karty (table-karty). */
 .tabulka-dnes { table-layout: fixed; }
 @media (min-width: 768px) { .tabulka-dnes { min-width: 36rem; } }
 
+/* Pod 768 px (telefon) se tabulka s třídou table-karty změní na karty: hlavička zmizí a před každou buňku se ukáže její název z atributu data-label. */
 @media (max-width: 767.98px) {
     .table-karty thead { display: none; }
     .table-karty, .table-karty tbody { display: block; }
@@ -85,3 +95,6 @@
     .table-karty tr.table-primary { background-color: var(--bs-primary-bg-subtle); border-radius: .85rem; margin: .4rem .5rem; padding: .7rem 1rem; border-bottom: 0; }
     .table-karty tr.table-primary > td { background-color: transparent; box-shadow: none; }
 }
+
+/* Náhled fotky u hlášeného problému. */
+.problem-foto { display: block; max-width: 12rem; max-height: 9rem; object-fit: cover; }

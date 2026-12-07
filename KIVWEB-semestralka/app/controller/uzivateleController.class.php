@@ -76,7 +76,7 @@ class UzivateleController extends BaseController
         $cil = $model->podleId($id);
         $akce = $_POST['akce'] ?? '';
 
-        if (!in_array($akce, ['zmenit_roli', 'smazat', 'zablokovat', 'odblokovat'], true)) {
+        if (!in_array($akce, ['zmenit_roli', 'smazat', 'zablokovat', 'odblokovat', 'upravit_udaje'], true)) {
             http_response_code(400);
             exit('Neznámá akce');
         }
@@ -97,6 +97,28 @@ class UzivateleController extends BaseController
                 } else {
                     $model->zmenRoli($id, $novaRole);
                     $uspech = $jmeno . ' má nově roli ' . $nazev . '.';
+                }
+            } elseif ($akce === 'upravit_udaje') {
+                // Admin upravuje cizí osobní údaje včetně loginu (kdo koho smí, hlídá nelzeSpravovat výše).
+                $d = [
+                    'jmeno'    => trim((string) ($_POST['jmeno'] ?? '')),
+                    'prijmeni' => trim((string) ($_POST['prijmeni'] ?? '')),
+                    'email'    => trim((string) ($_POST['email'] ?? '')),
+                    'login'    => trim((string) ($_POST['login'] ?? '')),
+                ];
+                $chyby = $this->chybyUdaju($d, $id, true, $cil['role_zam'] !== 'navstevnik');
+                if ($chyby) {
+                    $chyba = implode(' ', $chyby);
+                } else {
+                    try {
+                        $model->upravitUdaje($id, $d['jmeno'], $d['prijmeni'] !== '' ? $d['prijmeni'] : null, $d['email'], $d['login']);
+                        $uspech = 'Údaje uživatele ' . trim($d['jmeno'] . ' ' . $d['prijmeni']) . ' byly uloženy.';
+                    } catch (\PDOException $e) {
+                        if ($e->getCode() !== '23000') {
+                            throw $e;
+                        }
+                        $chyba = 'E-mail nebo přihlašovací jméno už používá jiný účet.';   // UNIQUE v databázi je poslední pojistka
+                    }
                 }
             } elseif ($akce === 'zablokovat' || $akce === 'odblokovat') {
                 $blok = $akce === 'zablokovat';

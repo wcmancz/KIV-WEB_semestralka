@@ -1,7 +1,7 @@
 <?php
 /*
  * Dnešní péče: přehled všech péčí, které platí dnes, seřazený podle pavilonů.
- * Vidí ho všichni zaměstnanci včetně brigádníka (ten podle něj ví, co se dnes v zoo dělá). Stránka se sama aktualizuje.
+ * Vidí ho všichni zaměstnanci včetně brigádníka (ten podle něj ví, co se dnes v zoo dělá).
  */
 namespace App\Controller;
 
@@ -36,7 +36,6 @@ class DnesController extends BaseController
             $moje += $jeMoje ? 1 : 0;
         }
 
-        $aktualizovano = date('H:i:s');
         $datum = $cz($dnes);
 
         require ROOT . 'app/view/dnes.php';
