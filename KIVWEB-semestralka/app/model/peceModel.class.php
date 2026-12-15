@@ -23,6 +23,12 @@ class PeceModel {
     ];
 
 
+    /**
+     * @param array $filtr
+     * @param int|null $idZamestnance
+     * @return array
+     * skládá WHERE z filtru a vrací SQL a parametry zvlášť, takže se hodnoty nikdy nevkládají textem
+     */
     private function podminky(array $filtr, ?int $idZamestnance): array
     {
         $kde = [];
@@ -117,6 +123,7 @@ class PeceModel {
     }
 
     /** Péče platná dnes (už začala a ještě neskončila, včetně dne konce), seřazená podle pavilonu a zvířete. */
+    // zvirataBezPece() jaká zvířata a pro jaké dny vybírají
     public function dnes(): array
     {
         return $this->db->select(
@@ -162,6 +169,7 @@ class PeceModel {
         return $sluzby;
     }
 
+    // vkládá více zvířat v případě, že chci přidat více péčí najednou
     public function pridat(int $zamestnanec, array $zvirata, int $typ, string $od, ?string $do): void
     {
         $radky  = [];
@@ -180,6 +188,7 @@ class PeceModel {
         );
     }
 
+    // ukončí se ale zůstane v databázi na rozdíl od smazat()
     public function ukoncit(int $id): bool {
         $zmeneno = $this->db->execute(
             'UPDATE pece SET datum_do = CURDATE()

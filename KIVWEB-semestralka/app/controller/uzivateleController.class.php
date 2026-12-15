@@ -70,6 +70,13 @@ class UzivateleController extends BaseController
         require ROOT . 'app/view/admin/uzivatele.php';
     }
 
+    /**
+     * @param UzivatelModel $model
+     * @param array $user
+     * @param array $role
+     * @return void
+     * seznam akcí a to, že kaaždá začíná kontrolou CSRF a oprávnění
+     */
     private function zpracuj(UzivatelModel $model, array $user, array $role): void
     {
         $id = (int) ($_POST['id'] ?? 0);
@@ -176,7 +183,7 @@ class UzivateleController extends BaseController
     }
 
     /** Důvod, proč uživatele nejde spravovat, nebo null. */
-    private function nelzeSpravovat(array $cil, array $user): ?string
+    private function nelzeSpravovat(array $cil, array $user): ?string // admina jen superadmin, superadmina nikdo, sebe nikdo
     {
         if ((int) $cil['id_uzivatele'] === (int) $user['id']) {
             return 'Nemůžete upravit sami sebe.';
@@ -197,6 +204,7 @@ class UzivateleController extends BaseController
         return array_values(array_filter($vsechny, fn(array $r) => !in_array($r['role_zam'], $zakazane, true)));
     }
 
+    /** zpracuje nového zaměstnance a chyby píše nad tabulkou pak */
     private function zpracujZamestnance(array $role): array
     {
         $old = [

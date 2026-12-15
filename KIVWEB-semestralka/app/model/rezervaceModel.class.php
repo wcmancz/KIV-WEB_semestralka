@@ -6,11 +6,12 @@ use App\Core\Database;
 
 class RezervaceModel
 {
-    public const CEKA = 1;
-    public const SCHVALENA = 2;
-    public const PROBIHA = 3;
-    public const DOKONCENA = 4;
-    public const ZAMITNUTA = 5;
+    // odpovídají id_stav v tabulce stav_rezervace
+    public const CEKA = 1;     // čeká na schválení
+    public const SCHVALENA = 2; // schváleno a čeká na započatí
+    public const PROBIHA = 3;   // započnuto zaměstnancem
+    public const DOKONCENA = 4; // ukončeno
+    public const ZAMITNUTA = 5; // zamítnutí s důvodem
 
     /** Začátky prohlídek v jednom dni. */
     public const SLOTY = ['10:00', '12:00', '14:00', '16:00'];
@@ -75,6 +76,7 @@ class RezervaceModel
         );
     }
 
+    // kontorluje jestli je v daný termín vůbec volno
     public function volno(string $datum, string $cas): int
     {
         $radky = $this->db->select(
@@ -84,6 +86,9 @@ class RezervaceModel
         return max(0, self::KAPACITA - (int) $radky[0]['obsazeno']);
     }
 
+    /*
+     * kapacita a duplicita se kontroluje přímo v SQL, takže ji dva současné požadavnky neobejdou
+     */
     public function vytvor(int $idUzivatele, string $datum, string $cas, int $osob): bool
     {
         return $this->db->execute(
@@ -99,12 +104,22 @@ class RezervaceModel
             ) > 0;
     }
 
+
     public function podleId(int $id): ?array
     {
         $radky = $this->db->select(self::VYBER . ' WHERE r.id_rezervace = :id', [':id' => $id]);
         return $radky[0] ?? null;
     }
 
+    /**
+     * @param int $id
+     * @param array $zStavu
+     * @param int $naStav
+     * @param int|null $schvalovatel
+     * @param string|null $duvod
+     * @return bool
+     * stav se mění jen z povolených výchozích stavů, takže dvě kliknutí neposunou rezervaci dvakrát
+     */
     public function zmenStav(int $id, array $zStavu, int $naStav, ?int $schvalovatel = null, ?string $duvod = null): bool
     {
         $zStavu = implode(',', array_map('intval', $zStavu));    // ID stavů jsou čísla z konstant, ne vstup uživatele

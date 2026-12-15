@@ -35,7 +35,7 @@ class Database
                 ]
             );
         } catch (PDOException $e) {
-            error_log($e->getMessage());     // podrobná chyba jen do logu PHP (návštěvník ji nevidí)
+            die($e->getMessage());
             http_response_code(503);         // 503 = služba je dočasně nedostupná
             die('Připojení k databázi se nepodařilo.');   // obecná zpráva bez hesel a adres
         }

@@ -3,6 +3,9 @@
  * Statistiky péče. Využívá pohledy (views) z databáze:
  *   v_aktualni_pece   – péče platné dnes
  *   v_statistika_pece – souhrn péče za každého zaměstnance (počet záznamů, zvířat a dnů)
+ *
+ * Model jen čte data (samé SELECTy, nic nemění). Používá ho StatistikyController a výsledky vypisuje view admin/statistiky.php.
+ * Dotazy nemají žádné vstupy od uživatele, jediná předaná hodnota ($limit) se přetypuje na číslo.
  */
 namespace App\Model;
 
@@ -17,6 +20,7 @@ class StatistikyModel
         $this->db = new Database();
     }
 
+    // souhrn aktuální péče: pět čísel pro karty nahoře na stránce (jeden dotaz, každé číslo je vnořený SELECT COUNT)
     public function souhrn(): array
     {
         $radky = $this->db->select(
@@ -27,9 +31,11 @@ class StatistikyModel
                 (SELECT COUNT(*) FROM zvirata z WHERE z.id_zvirata NOT IN (SELECT id_zvirata FROM v_aktualni_pece)) AS bez_pece,
                 (SELECT COUNT(*) FROM problem_zvirete WHERE vyreseno IS NULL) AS otevrene_problemy'
         );
+        // dotaz vrací vždy právě jeden řádek, proto [0]
         return $radky[0];
     }
 
+    // statistika po zaměstnancích: počet záznamů, zvířat a dnů péče z pohledu v_statistika_pece + kolik péčí má dnes aktivních
     public function zamestnanci(): array
     {
         return $this->db->select(
@@ -40,6 +46,7 @@ class StatistikyModel
         );
     }
 
+    // žebříček zvířat podle počtu záznamů péče (od nejvíc pečovaných); $limit = kolik zvířat vrátit
     public function nejpecovanejsi(int $limit = 10): array
     {
         return $this->db->select(
@@ -50,10 +57,11 @@ class StatistikyModel
              LEFT JOIN pece pe ON pe.ID_zvirata = z.id_zvirata
              GROUP BY z.id_zvirata, z.jmeno_zvirete, pav.jmeno_pavilonu
              ORDER BY zaznamu DESC, z.jmeno_zvirete
-             LIMIT ' . (int) $limit
+             LIMIT ' . (int) $limit   // LIMIT nejde předat jako parametr, proto přetypování na číslo (ochrana proti SQL injection)
         );
     }
 
+    // zvířata, o která se dnes nikdo nestará (nemají žádnou péči v pohledu v_aktualni_pece)
     public function bezDnesniPece(): array
     {
         return $this->db->select(
@@ -64,6 +72,7 @@ class StatistikyModel
         );
     }
 
+    // počet záznamů péče podle druhu péče (krmení, čištění…) + kolik jich dnes platí; LEFT JOIN, aby se ukázaly i druhy bez záznamů
     public function podleDruhu(): array
     {
         return $this->db->select(
@@ -75,6 +84,7 @@ class StatistikyModel
         );
     }
 
+    // počet zvířat v každém pavilonu + kolik péčí tam dnes platí; DISTINCT, aby se zvíře nepočítalo víckrát
     public function podlePavilonu(): array
     {
         return $this->db->select(

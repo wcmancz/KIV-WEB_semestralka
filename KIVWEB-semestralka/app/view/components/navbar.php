@@ -4,6 +4,14 @@
  * na úzkých displejích se sbalí do tlačítka s rozbalovací nabídkou
  */
 
+$nazvyRoli = [
+        'superadmin'  => 'Superadmin',
+        'admin'       => 'Administrátor',
+        'zamestnanec' => 'Zaměstnanec',
+        'brigadnik'   => 'Brigádník',
+        'navstevnik'  => 'Návštěvník',
+];
+
 if (!defined('ROOT')) {
     exit;
 }
@@ -54,7 +62,7 @@ $jeSpravce = $user && in_array($user['role'] ?? '', ['zamestnanec', 'admin', 'su
                     <a href="index.php?page=profil" class="text-end lh-sm text-white text-decoration-none" title="Můj profil">
                         <i class="fa-solid fa-user-pen me-1"></i><?= htmlspecialchars($user['jmeno']) ?>
                         <?php if ($this->jeZamestnanec()): ?>
-                            <small class="d-block text-white-50"><?= htmlspecialchars($user['role']) ?></small>
+                            <small class="d-block text-white-50"><?= htmlspecialchars($nazvyRoli[$user['role']] ?? $user['role']) ?></small>
                         <?php endif; ?>
                     </a>
                     <form method="post" action="index.php?page=logout" class="d-inline">

@@ -94,6 +94,7 @@ class RezervaceController extends BaseController
     }
 
     // validace form: platné datum od zítřka do limitu dopředu, čas z nabízených složů, počet osob a volná kapacita
+    // jaká pravidla se konrolují
     private function zkontroluj(array $d, RezervaceModel $model): array
     {
         $chyby = [];
@@ -173,6 +174,7 @@ class RezervaceController extends BaseController
 
     // provede akci z form
     // přechod stavu e atomický UPDATE ... WHERE stav IN (...), takže dva kliknutí naráz neudělají nesmysl
+    // tabulka akcí schválit, zahájit, dokončit, zamítnou z jakého stavu do jakého a kdo může
     private function zpracujAkci(RezervaceModel $model, array $user, bool $jeSpravce): void
     {
         $id = (int) ($_POST['id'] ?? 0);
@@ -222,6 +224,7 @@ class RezervaceController extends BaseController
     }
 
     // zapíše zprávu do session a přesměruje zpět na stejný filtr
+    // přesměruje
     private function presmeruj(?string $uspech, ?string $chyba = null): void
     {
         if ($uspech !== null) {
