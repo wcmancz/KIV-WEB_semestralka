@@ -50,7 +50,7 @@ spuštění do ní naimportuje `sql/zvirata.sql`. Připojení pro kontejner je v
 | Admin | `jan` | `heslo1234` |
 | Zaměstnanec | `petr` | `heslo1234` |
 | Brigádník |  `marie` | `heslo1234` |
-| Návštěvník | `simon` | `heslo1234` |
+| Návštěvník | `hoangn` | `11111111` |
 
 Nepřihlášený návštěvník si může vytvořit vlastní účet přes **Registrace**.
 
