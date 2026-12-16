@@ -14,6 +14,9 @@
 /*!40101 SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO' */;
 /*!40111 SET @OLD_SQL_NOTES=@@SQL_NOTES, SQL_NOTES=0 */;
 
+CREATE DATABASE IF NOT EXISTS `zvirata`; 
+USE `zvirata`;
+
 -- Exportování struktury pro tabulka zvirata.kontinent
 CREATE TABLE IF NOT EXISTS `kontinent` (
   `ID_kontinentu` int(11) NOT NULL AUTO_INCREMENT,
