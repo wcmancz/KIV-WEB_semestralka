@@ -23,15 +23,12 @@ Podrobný popis architektury, technologií a adresářů je v přiložené dokum
 ### Varianta A: Laragon / XAMPP (localhost)
 
 1. Složku projektu zkopíruj do kořene webserveru (u Laragonu `C:\laragon\www\`).
-2. Vytvoř prázdnou databázi `zvirata` s kódováním `utf8mb4` (v HeidiSQL nebo phpMyAdminu).
-3. Do ní naimportuj skript `sql/zvirata.sql` (obsahuje tabulky, pohledy i testovací data).
-4. V souboru `app/config/config.class.php` nastav připojení k databázi
+2. Naimportuj skript `sql/zvirata.sql` (v HeidiSQL: Soubor, Spustit SQL soubor; v phpMyAdminu: Import).
+   Skript sám vytvoří databázi `zvirata` včetně tabulek, pohledů a testovacích dat.
+3. V souboru `app/config/config.class.php` nastav připojení k databázi
    (`DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASS`). Výchozí hodnoty jsou `127.0.0.1`,
    `zvirata`, `root` a heslo `root`.
-5. Otevři v prohlížeči `http://localhost/<název složky projektu>/`.
-
-Pokud import hlásí neznámou collation `utf8mb4_0900_ai_ci` (starší MariaDB), nahraď ji v souboru
-`sql/zvirata.sql` za `utf8mb4_unicode_ci`.
+4. Otevři v prohlížeči `http://localhost/<název složky projektu>/`.
 
 ### Varianta B: Docker
 
@@ -49,11 +46,11 @@ spuštění do ní naimportuje `sql/zvirata.sql`. Připojení pro kontejner je v
 
 | Role | Login | Heslo |
 | --- | --- | --- |
-| Superadmin | `nam` | heslo1234 |
-| Admin | `jan` | [doplnit] |
-| Zaměstnanec | `petr` | [doplnit] |
-| Brigádník | `ondrej`, `marie` | [doplnit] |
-| Návštěvník | `navstevnik4`, `hoangn` | [doplnit] |
+| Superadmin | `nam` | `heslo1234` |
+| Admin | `jan` | `heslo1234` |
+| Zaměstnanec | `petr` | `heslo1234` |
+| Brigádník |  `marie` | `heslo1234` |
+| Návštěvník | `simon` | `heslo1234` |
 
 Nepřihlášený návštěvník si může vytvořit vlastní účet přes **Registrace**.
 
