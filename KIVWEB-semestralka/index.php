@@ -77,7 +77,7 @@ switch ($page) {
     case 'zvire':   // specifické zvíře
         (new ZvireController())->detail();
         break;
-    default:    
+    default:
         http_response_code(404);
         echo 'Stránka nenalezena.';
 }
