@@ -5,7 +5,7 @@ namespace App\Core;
 use App\Model\UzivatelModel;
 
 /**
- * Splečná předek všech controllerů: přihlášený uživatel, kontrola rolí, CSRF ochrana, řazení a stránkování
+ * Společný předek všech controllerů: přihlášený uživatel, kontrola rolí, CSRF ochrana, řazení a stránkování
  * co potřebuje víc než jeden controller, je tady na jednom místě
  */
 abstract class BaseController{

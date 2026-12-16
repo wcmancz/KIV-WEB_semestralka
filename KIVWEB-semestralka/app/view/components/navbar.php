@@ -20,7 +20,7 @@ $jeSpravce = $user && in_array($user['role'] ?? '', ['zamestnanec', 'admin', 'su
 ?>
 <nav class="navbar navbar-expand-xl bg-primary sticky-top" data-bs-theme="dark">
     <div class="container">
-        <a class="navbar-brand" href="index.php"><i class="fa-solid fa-paw me-2"></i>Zoo</a>
+        <a class="navbar-brand" href="index.php"><i class="fa-solid fa-paw me-2"></i>Zoo Domažlice</a>
         <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#hlavni-menu"
                 aria-controls="hlavni-menu" aria-expanded="false" aria-label="Zobrazit menu">
             <span class="navbar-toggler-icon"></span>

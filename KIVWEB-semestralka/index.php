@@ -41,43 +41,43 @@ session_start();   // musí být před jakýmkoli výstupem; pak je dostupné po
 $page = $_GET['page'] ?? 'uvod';
 
 switch ($page) {
-    case 'uvod':
+    case 'uvod':    // úvodní stránka
         (new UvodController())->uvod();
         break;
-    case 'login':
+    case 'login':   // login
         (new LoginController())->login();
         break;
-    case 'logout':
+    case 'logout':  // stisknutí login
         (new LoginController())->logout();
         break;
-    case 'register':
+    case 'register':    // registrace
         (new RegisterController())->register();
         break;
-    case 'admin':
+    case 'admin':   // přehled péče
         (new PeceController())->sprava();
         break;
-    case 'zvirata':
+    case 'zvirata': // zvířata - pohled pro zaměstnance
         (new ZvireController())->sprava();
         break;
-    case 'statistiky':
+    case 'statistiky':  // statistiky
         (new StatistikyController())->statistiky();
         break;
-    case 'rezervace':
+    case 'rezervace':   // rezervace - jak pro zaměstnance tak i pro návštěvníky
         (new RezervaceController())->rezervace();
         break;
-    case 'dnes':
+    case 'dnes':        // dnešní péče
         (new DnesController())->dnes();
         break;
-    case 'uzivatele':
+    case 'uzivatele':   // přehled uživatelů - admini
         (new UzivateleController())->sprava();
         break;
-    case 'profil':
+    case 'profil':  // vlastní úprava profilů
         (new ProfilController())->profil();
         break;
-    case 'zvire':
+    case 'zvire':   // specifické zvíře
         (new ZvireController())->detail();
         break;
-    default:
+    default:    
         http_response_code(404);
         echo 'Stránka nenalezena.';
 }

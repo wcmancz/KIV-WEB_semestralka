@@ -84,7 +84,7 @@ class RezervaceController extends BaseController
         unset($r);
 
         $sloty = RezervaceModel::SLOTY;
-        $minDatum = date('Y-m-d', strtotime('+1 day'));
+        $minDatum = date('Y-m-d');
         $maxDatum = date('Y-m-d', strtotime('+' . RezervaceModel::DNI_DOPREDU . ' days'));
         $maxOsob = RezervaceModel::MAX_OSOB;
         $kapacita = RezervaceModel::KAPACITA;
@@ -100,7 +100,7 @@ class RezervaceController extends BaseController
         $chyby = [];
 
         $datum = \DateTime::createFromFormat('Y-m-d', $d['datum']);
-        $min = date('Y-m-d', strtotime('+1 day'));
+        $min = date('Y-m-d');
         $max = date('Y-m-d', strtotime('+' . RezervaceModel::DNI_DOPREDU . ' days'));
         if ($datum === false || $datum->format('Y-m-d') !== $d['datum']) {
             $chyby['datum'] = 'Zadejte platné datum.';
